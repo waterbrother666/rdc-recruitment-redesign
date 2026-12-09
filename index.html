@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RDC 小程序新设计 · 样稿</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; background: #0D0E13; color: #E8EAF2; font: 13px/1.4 -apple-system, "PingFang SC", sans-serif; overflow: hidden; }
+header { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; padding: 10px 12px; }
+.seg { display: flex; flex-wrap: wrap; justify-content: center; padding: 3px; border-radius: 10px; background: #1B1D27; }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: #9AA0B4; font: inherit; cursor: pointer; white-space: nowrap; }
+.seg button.on { background: #343848; color: #fff; }
+select { height: 34px; padding: 0 10px; border-radius: 10px; border: 0; background: #1B1D27; color: #E8EAF2; font: inherit; }
+header a { color: #9AA0B4; text-decoration: none; }
+header a:hover { color: #fff; }
+main { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; gap: 28px; padding: 0 12px 12px; }
+figure { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+[hidden] { display: none !important; }
+figcaption { color: #9AA0B4; }
+.slot { position: relative; }
+.phone { position: absolute; left: 0; top: 0; width: 375px; height: 812px; transform-origin: 0 0; border-radius: 44px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #2B2E3B, 0 0 0 9px #16171E, 0 0 0 10px #2B2E3B, 0 30px 80px -20px #000; }
+.phone iframe { width: 100%; height: 100%; border: 0; display: block; }
+.chrome { position: absolute; inset: 0; pointer-events: none; color: #fff; }
+.phone.light .chrome { color: #000; }
+.chrome .time { position: absolute; left: 34px; top: 15px; font: 600 15px -apple-system, sans-serif; }
+.chrome .sys { position: absolute; right: 26px; top: 17px; width: 66px; height: 12px; fill: currentColor; }
+.chrome .capsule { position: absolute; right: 7px; top: 48px; width: 87px; height: 32px; border-radius: 16px; border: .5px solid rgba(255, 255, 255, .28); background: rgba(0, 0, 0, .18); display: flex; align-items: center; justify-content: space-evenly; }
+.phone.light .capsule { border-color: rgba(0, 0, 0, .12); background: rgba(255, 255, 255, .6); }
+.capsule::before { content: ""; position: absolute; left: 50%; top: 7px; bottom: 7px; border-left: .5px solid currentColor; opacity: .3; }
+.capsule svg { width: 20px; height: 20px; fill: currentColor; }
+.chrome .bar { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: currentColor; opacity: .9; }
+</style>
+</head>
+<body>
+<header>
+  <div class="seg" id="ab" hidden></div>
+  <div class="seg" id="views">
+    <button data-v="splash" data-more>开场</button>
+    <button data-v="pre" class="on">报名前首页</button>
+    <button data-v="apply">报名页</button>
+    <button data-v="post">报名后首页</button>
+    <button data-v="reserve" data-more>预约</button>
+    <button data-v="msg" data-more>消息</button>
+    <button data-v="me" data-more>我的</button>
+  </div>
+  <select id="prog" aria-label="报名后的进度">
+    <option value="1">面试 · 待预约</option>
+    <option value="2">面试 · 已预约</option>
+    <option value="3">面试 · 未通过</option>
+    <option value="4" selected>一轮考核 · 待预约</option>
+    <option value="5">一轮考核 · 已预约</option>
+    <option value="6">一轮考核 · 未通过</option>
+    <option value="7">二轮考核 · 待预约</option>
+    <option value="8">二轮考核 · 已预约</option>
+    <option value="9">二轮考核 · 未通过</option>
+    <option value="10">已录取</option>
+  </select>
+  <a href="/preview/" id="old" hidden>现有界面</a>
+</header>
+<main id="stage"></main>
+<script>
+(function () {
+  const VERSIONS = [
+    { key: 'space', name: 'A 太空版 · 星图', src: 'space/index.html', light: false },
+    { key: 'light', name: 'B 浅色版 · 通行证', src: 'light/index.html', light: true, more: true }
+  ];
+  const stage = document.getElementById('stage');
+  const ab = document.getElementById('ab');
+  const views = document.getElementById('views');
+  const prog = document.getElementById('prog');
+  let single = Math.max(0, VERSIONS.findIndex((v) => v.key === new URLSearchParams(location.search).get('v')));
+
+  const chrome = `<div class="chrome"><span class="time">9:41</span>
+    <svg class="sys" viewBox="0 0 66 12"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/><path d="M29 2.2a8.500 8.500 0 0 1 6 2.500l-1.200 1.300a6.700 6.700 0 0 0-9.600 0L23 4.700a8.500 8.500 0 0 1 6-2.500zm0 3.600a5 5 0 0 1 3.500 1.500l-1.300 1.300a3.100 3.100 0 0 0-4.400 0l-1.300-1.300A5 5 0 0 1 29 5.800zm0 3.400 1.500 1.600L29 12l-1.500-1.200z"/><rect x="41.500" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="43" y="2" width="18" height="8" rx="1.800"/><rect x="63.500" y="4" width="1.500" height="4" rx=".7" opacity=".5"/></svg>
+    <div class="capsule"><svg viewBox="0 0 20 20"><circle cx="4.500" cy="10" r="1.500"/><circle cx="10" cy="10" r="2.200"/><circle cx="15.500" cy="10" r="1.500"/></svg><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.500" fill="none" stroke="currentColor" stroke-width="1.600"/><circle cx="10" cy="10" r="2.600"/></svg></div>
+    <i class="bar"></i></div>`;
+
+  VERSIONS.forEach((v, i) => {
+    const fig = document.createElement('figure');
+    fig.dataset.i = i;
+    fig.innerHTML = `${VERSIONS.length > 1 ? `<figcaption>${v.name}</figcaption>` : ''}<div class="slot"><div class="phone${v.light ? ' light' : ''}"><iframe src="${v.src}" title="${v.name}"></iframe>${chrome}</div></div>`;
+    stage.appendChild(fig);
+    const b = document.createElement('button');
+    b.textContent = v.name;
+    b.dataset.i = i;
+    ab.appendChild(b);
+  });
+  const frames = Array.from(stage.querySelectorAll('iframe'));
+  const figs = Array.from(stage.querySelectorAll('figure'));
+  const send = (msg, moreOnly) => frames.forEach((f, i) => { if (!moreOnly || VERSIONS[i].more) f.contentWindow.postMessage(msg, '*'); });
+
+  function layout() {
+    const n = VERSIONS.length;
+    const availH = stage.clientHeight - 14 - (n > 1 ? 28 : 0);
+    const both = n > 1 && (stage.clientWidth - 24 - 28 * (n - 1)) / n / 375 >= Math.min(.62, availH / 812);
+    const cols = both ? n : 1;
+    const scale = Math.max(.3, Math.min(1, availH / 812, (stage.clientWidth - 24 - 28 * (cols - 1)) / cols / 375));
+    ab.hidden = both || n < 2;
+    figs.forEach((fig, i) => {
+      fig.hidden = !both && i !== single;
+      const slot = fig.querySelector('.slot');
+      slot.style.width = 375 * scale + 'px';
+      slot.style.height = 812 * scale + 'px';
+      fig.querySelector('.phone').style.transform = `scale(${scale})`;
+    });
+    Array.from(ab.children).forEach((b, i) => b.classList.toggle('on', i === single));
+  }
+  window.addEventListener('resize', layout);
+  ab.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { single = Number(b.dataset.i); layout(); } });
+
+  const state = VERSIONS.map(() => 'pre');
+  const AFTER = ['post', 'reserve', 'msg', 'me'];
+  function mark() {
+    const cur = state[state.length - 1];
+    Array.from(views.children).forEach((b) => b.classList.toggle('on', b.dataset.v === cur));
+    prog.style.visibility = AFTER.includes(cur) ? 'visible' : 'hidden';
+  }
+  views.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const more = b.hasAttribute('data-more');
+    send({ rdcSetView: b.dataset.v }, more);
+    if (AFTER.includes(b.dataset.v)) send({ rdcSetProgress: Number(prog.value) }, more);
+  });
+  prog.addEventListener('change', () => send({ rdcSetProgress: Number(prog.value) }));
+  window.addEventListener('message', (e) => {
+    const i = frames.findIndex((f) => f.contentWindow === e.source);
+    if (i < 0 || !e.data) return;
+    if (e.data.rdcProgress) prog.value = e.data.rdcProgress;
+    if (!e.data.rdcView) return;
+    state[i] = e.data.rdcView;
+    mark();
+  });
+  layout();
+  mark();
+  // “现有界面”只在同一个服务里带着旧界面预览时才出现
+  fetch('/preview/', { method: 'HEAD' }).then((r) => { document.getElementById('old').hidden = !r.ok; }).catch(() => {});
+})();
+</script>
+</body>
+</html>

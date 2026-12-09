@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A 太空版 · 星图</title>
+<style>
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { background: #03040D; color: #fff; font: 14px/1.5 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; overflow: hidden; user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+ul, ol { list-style: none; padding: 0; }
+
+.app { position: relative; width: 100%; max-width: 430px; height: 100%; margin: 0 auto; overflow: hidden; background: #05071A;
+  --a1: rgb(111, 210, 255); --a2: rgb(59, 108, 255); --glow: rgba(59, 108, 255, .5); --mono: ui-monospace, "SF Mono", Menlo, monospace; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#view { position: absolute; inset: 0; }
+.page { position: absolute; inset: 0; animation: in .6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes in { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+.glass { background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .04)); border: 1px solid rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 20px 40px -20px rgba(0, 0, 0, .6); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); }
+
+.top { height: 88px; padding: 44px 20px 0; display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 16px; }
+.brand b { font-weight: 800; letter-spacing: 3px; }
+.mark { position: relative; width: 26px; height: 26px; }
+.mark::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #fff, var(--a1) 40%, var(--a2)); box-shadow: 0 0 12px var(--glow); }
+.mark::after { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 8px; border: 1.5px solid rgba(255, 255, 255, .9); border-radius: 50%; transform: rotate(-24deg); }
+.kicker { font: 500 10.5px/1 var(--mono); letter-spacing: 3px; color: var(--a1); text-transform: uppercase; }
+
+/* ---------- 报名前：星图 ---------- */
+.home { overflow-y: auto; overflow-x: hidden; }
+.s1 { position: relative; height: 100%; min-height: 780px; }
+.ghost { position: absolute; left: 0; right: 0; top: 90px; height: 90px; pointer-events: none; }
+.ghost span { position: absolute; left: 50%; top: 0; white-space: nowrap; font: 800 78px/90px -apple-system, "Helvetica Neue", sans-serif; letter-spacing: -1px; color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .2); will-change: transform; }
+.orbit { position: absolute; left: 0; right: 0; top: 96px; height: 300px; touch-action: pan-y; cursor: grab; }
+.orbit.drag { cursor: grabbing; }
+.hud { position: absolute; left: 50%; top: 154px; width: 0; height: 0; pointer-events: none; }
+.hud svg { position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; overflow: visible; animation: turn 80s linear infinite; }
+.hud circle { fill: none; stroke: rgba(255, 255, 255, .2); stroke-width: 1; stroke-dasharray: 1 9; stroke-linecap: round; }
+.hud .arc { stroke: var(--a1); stroke-dasharray: 60 900; opacity: .9; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.lock { position: absolute; left: -144px; top: -144px; width: 288px; height: 288px; opacity: 0; transform: scale(1.14); transition: .5s cubic-bezier(.2, .8, .2, 1); }
+.lock.on { opacity: 1; transform: none; }
+.lock i { position: absolute; width: 16px; height: 16px; border: 1.5px solid var(--a1); }
+.lock i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+.lock i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+.lock i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+.lock i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+
+.scale { position: absolute; left: 34px; right: 34px; top: 404px; display: flex; justify-content: space-between; }
+.scale::before { content: ""; position: absolute; left: 16px; right: 16px; top: 7px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .28) 12%, rgba(255, 255, 255, .28) 88%, transparent); }
+.scale button { position: relative; width: 44px; padding-top: 20px; font-size: 12px; color: rgba(255, 255, 255, .45); transition: color .3s; }
+.scale em { position: absolute; left: 50%; top: 4px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: #0A0E28; border: 1px solid rgba(255, 255, 255, .5); transition: .35s cubic-bezier(.2, .8, .2, 1); }
+.scale button.on { color: #fff; font-weight: 600; }
+.scale button.on em { transform: scale(1.7); background: var(--a1); border-color: #fff; box-shadow: 0 0 0 4px rgba(255, 255, 255, .1), 0 0 14px var(--a1); }
+
+.info { position: absolute; top: 452px; left: 24px; right: 24px; }
+.info-in > * { animation: rise .55s cubic-bezier(.2, .8, .2, 1) both; }
+.info-in > :nth-child(2) { animation-delay: .05s; }
+.info-in > :nth-child(3) { animation-delay: .1s; }
+.info-in > :nth-child(4) { animation-delay: .14s; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } }
+.info h2 { display: flex; align-items: baseline; gap: 10px; font-size: 34px; line-height: 38px; font-weight: 800; letter-spacing: 1px; }
+.info h2 b { background: linear-gradient(100deg, #fff 30%, var(--a1)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.info h2 small { font-size: 12px; font-weight: 400; letter-spacing: 0; color: rgba(255, 255, 255, .55); }
+.info .tag { margin-top: 6px; font-size: 13.5px; line-height: 21px; color: rgba(255, 255, 255, .8); }
+.info h3 { margin-top: 10px; font: 500 10.5px/16px var(--mono); letter-spacing: 3px; color: var(--a1); }
+.info li { position: relative; padding-left: 14px; font-size: 13px; line-height: 21px; color: rgba(255, 255, 255, .9); }
+.info li::before { content: ""; position: absolute; left: 1px; top: 8px; width: 5px; height: 5px; background: var(--a1); transform: rotate(45deg); box-shadow: 0 0 6px var(--a1); }
+
+.cta { position: absolute; left: 24px; right: 24px; top: 660px; height: 52px; border-radius: 26px; overflow: hidden; background: linear-gradient(90deg, var(--a1), var(--a2)); color: #050A24; font-weight: 800; font-size: 16px; letter-spacing: 1px; box-shadow: 0 14px 34px -10px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .5); display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .2s; }
+.cta::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); transform: skewX(-20deg); animation: shine 3.2s ease-in-out infinite; }
+@keyframes shine { 0%, 55% { left: -40%; } 100% { left: 120%; } }
+.cta:active { transform: scale(.97); }
+.cta svg { width: 18px; height: 18px; }
+.more { position: absolute; left: 50%; top: 716px; width: 18px; height: 18px; margin-left: -9px; opacity: .5; animation: bob 1.8s ease-in-out infinite; }
+.more svg { width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes bob { 50% { transform: translateY(4px); } }
+
+.s2 { position: relative; padding: 48px 24px 150px; }
+.s2 > * { opacity: 0; transform: translateY(24px); transition: .8s cubic-bezier(.2, .8, .2, 1); }
+.s2 > .show { opacity: 1; transform: none; }
+.year { margin-top: 14px; display: flex; align-items: baseline; gap: 10px; }
+.year b { font: 800 96px/1 -apple-system, "Helvetica Neue", sans-serif; letter-spacing: -4px; background: linear-gradient(180deg, #fff 20%, var(--a1) 70%, var(--a2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.year span { font-size: 15px; color: rgba(255, 255, 255, .7); }
+.lead { margin-top: 12px; font-size: 15px; line-height: 1.75; color: rgba(255, 255, 255, .85); }
+.stats { margin-top: 22px; display: flex; gap: 10px; }
+.stats div { flex: 1; padding: 14px 14px 12px; border-radius: 18px; }
+.stats b { display: block; font: 700 28px/1.1 var(--mono); }
+.stats span { font-size: 12px; color: rgba(255, 255, 255, .6); }
+.s2 .kicker { margin-top: 44px; }
+.s2 .kicker:first-child { margin-top: 0; }
+.legs { margin-top: 16px; padding: 18px 8px 14px; border-radius: 20px; display: flex; }
+.legs li { position: relative; flex: 1; padding-top: 22px; text-align: center; font-size: 12px; color: rgba(255, 255, 255, .85); }
+.legs li::before { content: ""; position: absolute; left: 50%; top: 2px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--a1); box-shadow: 0 0 10px var(--a1); }
+.legs li::after { content: ""; position: absolute; left: calc(50% + 9px); right: calc(-50% + 9px); top: 6px; border-top: 1px dashed rgba(255, 255, 255, .35); }
+.legs li:last-child::after { display: none; }
+.legs li:last-child::before { width: 15px; height: 15px; margin-left: -7.5px; top: -1px; background: radial-gradient(circle at 30% 28%, #fff, var(--a1) 45%, var(--a2)); }
+.slogan { margin-top: 52px; font: 800 40px/1.15 -apple-system, "Helvetica Neue", sans-serif; letter-spacing: -1px; color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, .55); }
+.slogan em { font-style: normal; -webkit-text-stroke: 0; background: linear-gradient(90deg, var(--a1), var(--a2)); -webkit-background-clip: text; background-clip: text; }
+
+/* ---------- 底部导航 ---------- */
+.tabbar { position: absolute; left: 50%; bottom: 22px; width: 232px; height: 60px; margin-left: -116px; padding: 6px; border-radius: 30px; display: flex; z-index: 5; transition: transform .5s cubic-bezier(.2, .8, .2, 1), opacity .4s; }
+.tabbar.hide { transform: translateY(120px); opacity: 0; }
+.tabbar button { position: relative; flex: 1; border-radius: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 10px; color: rgba(255, 255, 255, .55); }
+.tabbar button.on { color: #fff; background: rgba(255, 255, 255, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tabbar button.on svg { stroke: var(--a1); filter: drop-shadow(0 0 6px var(--glow)); }
+.tabbar .dot { position: absolute; top: 8px; left: calc(50% + 7px); width: 7px; height: 7px; border-radius: 50%; background: #FF7A5C; box-shadow: 0 0 8px #FF7A5C; }
+
+/* ---------- 报名页：发射前检查 ---------- */
+.back { width: 36px; height: 36px; margin-left: -6px; border-radius: 50%; display: grid; place-items: center; }
+.back svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.top h1 { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+.dest { position: absolute; left: 24px; top: 118px; display: flex; align-items: center; gap: 10px; }
+.dest button { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 14px; border-radius: 16px; font-size: 14px; font-weight: 600; }
+.dest svg { width: 12px; height: 12px; fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 2.2; stroke-linecap: round; }
+
+.checks { position: absolute; left: 16px; right: 104px; top: 178px; padding: 4px 14px 4px 12px; border-radius: 22px; }
+.row { position: relative; padding: 11px 0 11px 22px; border-bottom: 1px solid rgba(255, 255, 255, .07); }
+.row:last-child { border-bottom: 0; }
+.lamp { position: absolute; left: 2px; top: 17px; width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .18); transition: .3s; }
+.row.act .lamp { background: var(--a1); box-shadow: 0 0 0 4px rgba(255, 255, 255, .08), 0 0 12px var(--a1); }
+.row.ok .lamp { background: #5BFFB0; box-shadow: 0 0 12px #5BFFB0; }
+.row-main { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; cursor: pointer; }
+.row-label { flex: none; color: rgba(255, 255, 255, .6); }
+.row.act .row-label { color: #fff; font-weight: 600; }
+.row-val { color: #fff; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-edit { margin: 10px 0 2px -22px; animation: rise .35s ease both; }
+.field { position: relative; }
+input, textarea { display: block; width: 100%; height: 46px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(4, 6, 24, .5); color: #fff; font: inherit; font-size: 16px; padding: 0 50px 0 14px; outline: 0; user-select: text; resize: none; transition: border-color .2s, box-shadow .2s; }
+textarea { height: 96px; padding: 10px 14px; line-height: 1.5; }
+input::placeholder, textarea::placeholder { color: rgba(255, 255, 255, .32); }
+input:focus, textarea:focus { border-color: var(--a1); box-shadow: 0 0 0 3px rgba(255, 255, 255, .06), 0 0 18px -4px var(--a1); }
+.nextbtn { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(135deg, var(--a1), var(--a2)); display: grid; place-items: center; transition: opacity .2s; }
+.nextbtn:disabled { opacity: .25; }
+.nextbtn svg { width: 16px; height: 16px; fill: none; stroke: #050A24; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.area-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font: 12px var(--mono); color: rgba(255, 255, 255, .5); }
+.area-foot .nextbtn { position: static; width: auto; height: 30px; padding: 0 14px; color: #050A24; font: 700 13px -apple-system, "PingFang SC", sans-serif; }
+.hint { margin-top: 6px; font-size: 12px; color: #FFB27A; }
+.hint:empty { display: none; }
+.chips { display: flex; gap: 10px; }
+.chips button, .pick { flex: 1; height: 46px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(4, 6, 24, .5); font-size: 15px; }
+.chips button.on { background: linear-gradient(90deg, var(--a1), var(--a2)); color: #050A24; font-weight: 700; border-color: transparent; }
+.pick { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; color: rgba(255, 255, 255, .55); }
+.pick svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.tower { position: absolute; right: 22px; top: 214px; bottom: 122px; width: 70px; display: flex; flex-direction: column; align-items: center; }
+.count { font: 700 20px/1 var(--mono); letter-spacing: 1px; color: #fff; text-shadow: 0 0 14px var(--a1); }
+.count small { display: block; margin-top: 4px; font: 500 9px/1 var(--mono); letter-spacing: 2px; color: rgba(255, 255, 255, .5); text-align: center; }
+.rail { position: relative; flex: 1; width: 2px; margin: 14px 0 6px; background: rgba(255, 255, 255, .14); display: flex; flex-direction: column-reverse; justify-content: space-around; align-items: center; }
+.rail::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--n, 0) * 100% / 7); background: linear-gradient(0deg, #5BFFB0, var(--a1)); box-shadow: 0 0 12px #5BFFB0; transition: height .5s cubic-bezier(.2, .8, .2, 1); }
+.tick { position: relative; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #1B2150; border: 1px solid rgba(255, 255, 255, .25); transition: .3s; }
+.tick.on { background: #5BFFB0; border-color: #fff; box-shadow: 0 0 12px #5BFFB0; }
+.rocket { position: relative; width: 58px; height: 136px; flex: none; }
+.rocket svg { width: 100%; height: 100%; overflow: visible; }
+.flame { opacity: 0; transform-origin: 32px 112px; transform-box: view-box; }
+.pad { position: relative; width: 70px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent); margin-top: -32px; }
+.smoke { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; }
+.smoke i { position: absolute; left: -20px; bottom: -8px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 68%); opacity: 0; }
+.holding .smoke i, .launching .smoke i { animation: puff 1s ease-out infinite; }
+.smoke i:nth-child(2) { animation-delay: .25s !important; --dx: -46px; }
+.smoke i:nth-child(3) { animation-delay: .5s !important; --dx: 46px; }
+.smoke i:nth-child(4) { animation-delay: .75s !important; --dx: -18px; }
+@keyframes puff { from { opacity: .9; transform: translate(0, 0) scale(.3); } to { opacity: 0; transform: translate(var(--dx, 20px), -6px) scale(2.4); } }
+
+.launch { position: absolute; left: 16px; right: 16px; bottom: 40px; height: 60px; border-radius: 30px; overflow: hidden; font-size: 16px; font-weight: 800; letter-spacing: 2px; color: rgba(255, 255, 255, .5); touch-action: none; transition: color .3s, box-shadow .3s; }
+.launch b { position: relative; }
+.launch .fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--a1), var(--a2)); transform: scaleX(var(--p, 0)); transform-origin: left; }
+.launch.ready { color: #fff; box-shadow: 0 0 0 1px var(--a1), 0 0 30px -4px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .2); animation: breathe 2s ease-in-out infinite; }
+.launch.hold { color: #fff; animation: none; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 1px var(--a1), 0 0 44px 0 var(--glow), inset 0 1px 0 rgba(255, 255, 255, .2); } }
+.holding #view { animation: shake .08s linear infinite; }
+.holding .flame, .launching .flame { opacity: 1; animation: flick .09s linear infinite alternate; }
+.launching .rocket { animation: liftoff 1.5s cubic-bezier(.6, 0, .9, .4) forwards; }
+.launching .flame { animation: flick2 .09s linear infinite alternate; }
+.launching .checks, .launching .launch, .launching .dest, .launching .top, .launching .count, .launching .rail { transition: opacity .7s; opacity: 0; }
+@keyframes shake { 25% { transform: translate(1.5px, -1px); } 75% { transform: translate(-1.5px, 1px); } }
+@keyframes flick { from { transform: scale(.9, .7); } to { transform: scale(1.1, 1.15); } }
+@keyframes flick2 { from { transform: scale(1.2, 2.1); } to { transform: scale(1.4, 2.7); } }
+@keyframes liftoff { to { transform: translateY(-980px); } }
+#fx { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #fff, var(--a1)); opacity: 0; pointer-events: none; transition: opacity .45s; z-index: 20; }
+#fx.on { opacity: .95; }
+
+/* ---------- 报名后：航线 ---------- */
+.post-head { position: absolute; left: 24px; top: 98px; right: 150px; }
+.post-head h1 { margin-top: 10px; font-size: 30px; line-height: 1.2; font-weight: 800; letter-spacing: 1px; }
+.post-head h1 b { background: linear-gradient(100deg, #fff 30%, var(--a1)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.post-head p { margin-top: 6px; font-size: 13px; color: rgba(255, 255, 255, .6); }
+.route { position: absolute; left: 50%; top: 140px; width: 375px; height: 440px; margin-left: -187.5px; }
+.route svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.route .todo { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: 1.5; stroke-dasharray: 1 8; stroke-linecap: round; }
+.route .halo { fill: none; stroke: var(--a2); stroke-width: 12; stroke-linecap: round; opacity: .35; filter: blur(8px); }
+.route .done { fill: none; stroke: url(#rg); stroke-width: 3; stroke-linecap: round; }
+.node-done { fill: #fff; filter: drop-shadow(0 0 6px var(--a1)); }
+.node-todo { fill: #0A0E28; stroke: rgba(255, 255, 255, .45); stroke-width: 1.5; }
+.node-cur { fill: none; stroke: var(--a1); stroke-width: 1.5; animation: pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+.wp { position: absolute; font-size: 14px; line-height: 1.3; white-space: nowrap; }
+.wp b { display: block; font-weight: 700; }
+.wp small { font: 500 10.5px var(--mono); letter-spacing: 1px; color: rgba(255, 255, 255, .55); }
+.wp.right { transform: translateY(-50%); }
+.wp.left { text-align: right; transform: translate(-100%, -50%); }
+.wp.below { transform: translate(-50%, 0); text-align: center; }
+.wp.above { transform: translate(-50%, -100%); text-align: center; }
+.wp.todo b { color: rgba(255, 255, 255, .45); font-weight: 400; }
+.wp.cur b { color: var(--a1); text-shadow: 0 0 14px var(--glow); }
+.wp.cur small { color: #fff; }
+.ship { position: absolute; left: 0; top: 0; width: 26px; height: 61px; margin: -30px 0 0 -13px; pointer-events: none; filter: drop-shadow(0 0 10px var(--glow)); }
+.ship svg { width: 100%; height: 100%; overflow: visible; }
+.ship .flame { opacity: 1; animation: flick .12s linear infinite alternate; }
+
+.next { position: absolute; left: 16px; right: 16px; bottom: 98px; padding: 16px; border-radius: 24px; }
+.next-main { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.next-main b { display: block; margin-top: 7px; font-size: 18px; font-weight: 700; }
+.next-main em { display: block; font: normal 12px var(--mono); color: rgba(255, 255, 255, .65); }
+.next-main button { position: relative; overflow: hidden; flex: none; height: 42px; padding: 0 22px; border-radius: 21px; background: linear-gradient(90deg, var(--a1), var(--a2)); color: #050A24; font-weight: 800; font-size: 14px; box-shadow: 0 10px 24px -8px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.msg { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 13px; color: rgba(255, 255, 255, .78); text-align: left; }
+.msg i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #FF7A5C; box-shadow: 0 0 8px #FF7A5C; }
+.msg span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg svg { flex: none; width: 14px; height: 14px; fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 2; stroke-linecap: round; }
+
+/* ---------- 选择面板、提示 ---------- */
+.sheet-mask { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(2, 3, 14, .55); opacity: 0; transition: opacity .24s; }
+.sheet-mask.show { opacity: 1; }
+.sheet { width: 100%; max-width: 430px; max-height: 64%; display: flex; flex-direction: column; padding: 18px 12px 34px; border-radius: 26px 26px 0 0; background: rgba(18, 22, 62, .86); border-top: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); transform: translateY(40px); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.sheet-mask.show .sheet { transform: none; }
+.sheet-title { padding: 0 12px 10px; font-size: 15px; font-weight: 700; }
+.sheet-list { overflow: auto; }
+.sheet-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 13px 12px; border-radius: 14px; font-size: 15px; text-align: left; }
+.sheet-item small { font-size: 12px; color: rgba(255, 255, 255, .5); }
+.sheet-item.on { background: rgba(255, 255, 255, .1); color: var(--a1); }
+.toast { position: fixed; left: 50%; bottom: 120px; z-index: 60; transform: translate(-50%, 10px); padding: 10px 16px; border-radius: 14px; background: rgba(20, 24, 60, .92); border: 1px solid rgba(255, 255, 255, .14); font-size: 13px; white-space: nowrap; opacity: 0; transition: .25s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <canvas id="gl"></canvas>
+  <main id="view"></main>
+  <nav class="tabbar glass" id="tabbar">
+    <button class="on" data-tab="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10" ry="3.5" transform="rotate(-20 12 12)"/></svg>首页</button>
+    <button data-tab="msg"><svg viewBox="0 0 24 24"><path d="M5 18.5V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9z"/><path d="M9 9.5h6M9 12.5h4"/></svg>消息<i class="dot" id="tabdot" hidden></i></button>
+    <button data-tab="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5"/><path d="M5 19.5c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8"/></svg>我的</button>
+  </nav>
+  <div id="fx"></div>
+</div>
+
+<script id="frag" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 uRes;
+uniform float uPx, uTime, uWarp, uPos, uScroll;
+uniform vec4 uP[5];
+uniform float uSpin[5];
+uniform vec3 uC1, uC2;
+uniform vec2 uTilt;
+
+const vec3 L = vec3(-0.50, 0.56, 0.66);
+
+float hash3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  float a = hash3(i), b = hash3(i + vec3(1., 0., 0.)), c = hash3(i + vec3(0., 1., 0.)), d = hash3(i + vec3(1., 1., 0.));
+  float e = hash3(i + vec3(0., 0., 1.)), g = hash3(i + vec3(1., 0., 1.)), h = hash3(i + vec3(0., 1., 1.)), k = hash3(i + vec3(1., 1., 1.));
+  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(mix(e, g, f.x), mix(h, k, f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = p * 2.02 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+float fbm3(vec3 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 3; i++) { s += a * vnoise(p); p = p * 2.02 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
+
+vec3 spinTilt(vec3 n, float a) {
+  float c = cos(0.38), s = sin(0.38); n = vec3(c * n.x - s * n.y, s * n.x + c * n.y, n.z);
+  c = cos(0.30); s = sin(0.30); n = vec3(n.x, c * n.y - s * n.z, s * n.y + c * n.z);
+  c = cos(a); s = sin(a); return vec3(c * n.x + s * n.z, n.y, -s * n.x + c * n.z);
+}
+vec3 atmCol(float ty) {
+  if (ty < 0.5) return vec3(0.25, 0.60, 1.00);
+  if (ty < 1.5) return vec3(1.00, 0.66, 0.36);
+  if (ty < 2.5) return vec3(1.00, 0.48, 0.86);
+  if (ty < 3.5) return vec3(0.30, 1.00, 0.70);
+  return vec3(0.58, 0.48, 1.00);
+}
+vec3 shade(float ty, vec3 n, float spin) {
+  vec3 s = spinTilt(n, spin);
+  float t = uTime;
+  float lit = smoothstep(-0.18, 0.75, dot(n, L));
+  vec3 alb = vec3(0.5), emisN = vec3(0.0), emisA = vec3(0.0);
+  float spec = 0.0, gloss = 40.0;
+  if (ty < 0.5) {
+    float h = fbm(s * 2.2);
+    float land = smoothstep(0.50, 0.56, h);
+    vec3 ocean = mix(vec3(0.01, 0.07, 0.36), vec3(0.04, 0.38, 0.86), smoothstep(0.22, 0.52, h));
+    vec3 landc = mix(vec3(0.05, 0.42, 0.62), vec3(0.50, 0.92, 0.95), smoothstep(0.52, 0.78, h));
+    alb = mix(ocean, landc, land);
+    vec3 sc = spinTilt(n, spin * 1.25 + 2.0);
+    float c = fbm(sc * 3.2 + fbm3(sc * 2.0 + t * 0.02) * 1.6);
+    float cloud = smoothstep(0.50, 0.74, c);
+    alb = mix(alb, vec3(1.0), cloud * 0.9);
+    spec = (1.0 - land) * (1.0 - cloud) * 0.9; gloss = 50.0;
+    emisN = vec3(0.45, 0.90, 1.00) * smoothstep(0.74, 0.80, vnoise(s * 95.0)) * smoothstep(0.45, 0.70, vnoise(s * 9.0)) * land * (1.0 - cloud) * 1.6;
+  } else if (ty < 1.5) {
+    float w = fbm(s * vec3(2.0, 6.0, 2.0));
+    float band = sin((s.y + (w - 0.5) * 0.30) * 17.0);
+    alb = mix(vec3(0.82, 0.38, 0.14), vec3(1.00, 0.87, 0.64), smoothstep(-0.7, 0.7, band));
+    alb = mix(alb, vec3(0.50, 0.17, 0.08), smoothstep(0.48, 0.80, fbm(s * vec3(3.0, 15.0, 3.0) + 4.0)) * 0.55);
+    vec2 sp = vec2(atan(s.z, s.x), s.y);
+    float sd = length((sp - vec2(0.6, -0.26)) * vec2(1.0, 2.4));
+    alb = mix(alb, vec3(0.78, 0.20, 0.08), (1.0 - smoothstep(0.10, 0.24, sd)) * 0.9);
+    spec = 0.08;
+  } else if (ty < 2.5) {
+    vec3 w = s * 1.5 + vec3(fbm3(s * 2.0 + t * 0.03), fbm3(s * 2.0 + 5.2), fbm3(s * 2.0 + 9.1)) * 1.9;
+    float v = fbm(w);
+    alb = mix(vec3(1.00, 0.50, 0.78), vec3(0.50, 0.30, 1.00), smoothstep(0.34, 0.66, v));
+    alb = mix(alb, vec3(1.00, 0.86, 0.55), smoothstep(0.56, 0.68, fbm3(w * 2.0)) * 0.9);
+    alb = mix(alb, vec3(0.42, 0.92, 1.00), smoothstep(0.60, 0.70, fbm3(w * 1.7 + 3.0)) * 0.85);
+    alb = mix(alb, vec3(1.0), smoothstep(0.66, 0.72, v) * 0.7);
+    spec = 1.3; gloss = 70.0;
+  } else if (ty < 3.5) {
+    float h = fbm(s * 2.6 + 3.0);
+    float land = smoothstep(0.47, 0.52, h);
+    vec3 sea = mix(vec3(0.00, 0.13, 0.17), vec3(0.00, 0.44, 0.42), smoothstep(0.25, 0.48, h));
+    vec3 landc = mix(vec3(0.06, 0.55, 0.30), vec3(0.78, 1.00, 0.52), smoothstep(0.52, 0.80, h));
+    alb = mix(sea, landc, land);
+    vec3 sc = spinTilt(n, spin * 1.3 + 1.0);
+    alb = mix(alb, vec3(0.92, 1.0, 0.96), smoothstep(0.58, 0.78, fbm(sc * 3.6 + 8.0)) * 0.7);
+    spec = (1.0 - land) * 0.7;
+    emisN = vec3(0.70, 1.00, 0.50) * smoothstep(0.74, 0.80, vnoise(s * 95.0)) * smoothstep(0.45, 0.70, vnoise(s * 9.0)) * land * 1.5;
+  } else {
+    vec3 w = s * 2.3;
+    float v = fbm(w + vec3(0.0, t * 0.04, 0.0));
+    float g1 = 0.014 / (abs(v - 0.5) + 0.014);
+    float g2 = 0.007 / (abs(fbm(w * 2.2 + 7.0) - 0.5) + 0.007);
+    alb = mix(vec3(0.04, 0.02, 0.16), vec3(0.20, 0.10, 0.50), v);
+    emisA = (vec3(0.62, 0.50, 1.00) * g1 + vec3(0.30, 0.90, 1.00) * g2 * 0.55) * (0.55 + 0.45 * sin(t * 1.6 + v * 34.0));
+    spec = 0.5; gloss = 30.0;
+  }
+  vec3 hv = normalize(L + vec3(0.0, 0.0, 1.0));
+  vec3 col = alb * (0.02 + lit * 1.12) + pow(max(dot(n, hv), 0.0), gloss) * spec * lit;
+  col += emisN * (1.0 - smoothstep(0.0, 0.30, lit)) + emisA * (0.35 + 0.65 * lit);
+  col += atmCol(ty) * pow(1.0 - n.z, 2.6) * (0.10 + lit * 1.5);
+  return col;
+}
+float star(vec2 uv, float seed, float rad) {
+  vec2 id = floor(uv), f = fract(uv) - 0.5;
+  float h = h21(id + seed);
+  if (h < 0.84) return 0.0;
+  vec2 o = vec2(h21(id + seed + 3.1), h21(id + seed + 7.7)) - 0.5;
+  float d = length(f - o * 0.6);
+  float sz = (h - 0.84) / 0.16;
+  float tw = 0.65 + 0.35 * sin(uTime * (1.0 + sz * 3.0) + h * 50.0);
+  return ((1.0 - smoothstep(0.0, rad * (0.5 + sz), d)) + 0.25 * sz * exp(-d * 16.0)) * tw * (0.45 + sz);
+}
+void main() {
+  vec2 fc = gl_FragCoord.xy / uPx;
+  vec2 res = uRes / uPx;
+  vec2 pc = vec2(fc.x, res.y - fc.y);
+  vec2 q = (fc - 0.5 * res) / res.y;
+  vec2 par = vec2(uPos * 0.07, -uScroll * 0.0005) + uTilt * 0.03;
+
+  float n1 = fbm(vec3((q + par) * 1.7, uTime * 0.015));
+  float n2 = fbm(vec3((q + par * 1.6) * 3.0 + 4.2, uTime * 0.02 + 7.0));
+  vec3 col = vec3(0.010, 0.014, 0.042);
+  col += uC2 * pow(n1, 2.2) * 1.5 * smoothstep(-0.7, 0.5, q.y + (n2 - 0.5) * 0.5);
+  col += uC1 * pow(n2, 2.8) * 0.60;
+  col += mix(uC1, vec3(1.0), 0.35) * exp(-length(q - vec2(-0.30, 0.52)) * 3.2) * 0.30;
+  col += vec3(0.42, 0.12, 0.55) * pow(fbm(vec3((q - par) * 2.3, 11.0)), 2.8) * 0.85;
+
+  float dim = 1.0 - uWarp * 0.6;
+  col += vec3(0.80, 0.88, 1.00) * star((pc + vec2(-uPos * 14.0, uScroll * 0.10) + uTilt * 4.0) / 22.0, 1.0, 0.05) * 0.7 * dim;
+  col += vec3(1.0) * star((pc + vec2(-uPos * 30.0, uScroll * 0.20) + uTilt * 9.0) / 40.0, 9.0, 0.035) * dim;
+  col += vec3(1.00, 0.92, 0.82) * star((pc + vec2(-uPos * 60.0, uScroll * 0.35) + uTilt * 16.0) / 74.0, 21.0, 0.024) * 1.3 * dim;
+
+  if (uWarp > 0.002) {
+    vec2 c = (pc - vec2(res.x * 0.5, res.y * 0.40)) / res.y;
+    float rad = length(c);
+    float a = (atan(c.y, c.x) / 6.2832 + 0.5) * 110.0;
+    float ia = floor(a), fa = fract(a) - 0.5;
+    float h = h21(vec2(ia, 3.0));
+    float z = fract(h + uTime * (0.5 + h) * 0.9);
+    float head = z * z * 1.1;
+    float len = 0.012 + uWarp * 0.30 * z;
+    float m = smoothstep(head - len, head, rad) * (1.0 - smoothstep(head, head + 0.006, rad));
+    float w = 1.0 - smoothstep(0.0, 0.10 + 0.25 * h, abs(fa));
+    col += mix(vec3(0.6, 0.8, 1.0), vec3(1.0), h) * m * w * z * uWarp * 1.6;
+  }
+
+  for (int i = 0; i < 5; i++) {
+    vec4 P = uP[i];
+    if (P.w < 0.004) continue;
+    vec2 p = (pc - P.xy) / P.z; p.y = -p.y;
+    float d2 = dot(p, p);
+    if (d2 > 6.5) continue;
+    float ty = float(i);
+    float d = sqrt(d2);
+    float aa = 1.5 / (P.z * uPx);
+    vec3 atm = atmCol(ty);
+    float side = 0.40 + 0.60 * smoothstep(-0.9, 0.9, dot(p / max(d, 0.001), L.xy));
+    float halo = exp(-max(d - 1.0, 0.0) * 7.0) * 0.60 * side + exp(-max(d - 1.0, 0.0) * 1.7) * 0.14;
+    col += atm * halo * P.w;
+
+    float ra = 0.0, rz = 0.0; vec3 rc = vec3(0.0);
+    if (i == 1) {
+      vec3 N = normalize(vec3(-0.22, 1.0, 0.40));
+      rz = -(p.x * N.x + p.y * N.y) / N.z;
+      vec3 Q = vec3(p, rz);
+      float rr = length(Q);
+      ra = smoothstep(1.28, 1.33, rr) * (1.0 - smoothstep(1.92, 1.97, rr));
+      float bands = 0.30 + 0.70 * vnoise(vec3(rr * 24.0, 1.3, 0.0));
+      bands *= 1.0 - 0.9 * smoothstep(1.60, 1.62, rr) * (1.0 - smoothstep(1.66, 1.68, rr));
+      ra *= bands * 0.9;
+      rc = mix(vec3(0.92, 0.66, 0.40), vec3(1.00, 0.94, 0.80), vnoise(vec3(rr * 9.0, 4.0, 0.0)));
+      float b = dot(Q, L);
+      float disc = b * b - (rr * rr - 1.0);
+      rc *= (b < 0.0 && disc > 0.0) ? 0.10 : 1.0;
+      if (rz <= 0.0) col = mix(col, rc, ra * P.w);
+    }
+    if (d < 1.0) {
+      vec3 n = vec3(p, sqrt(1.0 - d2));
+      col = mix(col, shade(ty, n, uSpin[i]), (1.0 - smoothstep(1.0 - aa * 2.0, 1.0, d)) * P.w);
+    }
+    if (i == 1 && rz > 0.0) col = mix(col, rc, ra * P.w);
+    if (i == 3) {
+      float th = uTime * 0.35 + 1.0;
+      vec3 m = vec3(cos(th) * 1.62, sin(th) * 0.36 + cos(th) * 0.24, sin(th));
+      vec2 pm = (p - m.xy) / 0.125;
+      float dm = dot(pm, pm);
+      if (dm < 1.0 && (m.z > 0.0 || d > 1.0)) {
+        vec3 nm = vec3(pm, sqrt(1.0 - dm));
+        float l = smoothstep(-0.1, 0.8, dot(nm, L));
+        vec3 mc = vec3(0.78, 0.84, 0.90) * (0.04 + l) * (0.75 + 0.25 * vnoise(nm * 5.0));
+        col = mix(col, mc, P.w * (1.0 - smoothstep(0.86, 1.0, sqrt(dm))));
+      }
+    }
+  }
+  col *= 1.0 - 0.55 * dot(q, q);
+  col = col / (1.0 + col * 0.12);
+  col = pow(col, vec3(0.92));
+  col += (h21(gl_FragCoord.xy + uTime) - 0.5) / 128.0;
+  gl_FragColor = vec4(col, 1.0);
+}
+</script>
+<script src="../shared/school.js"></script>
+<script src="../shared/data.js"></script>
+<script src="../shared/ui.js"></script>
+<script>
+(function () {
+  const D = RDC.directions;
+  const EN = ['FRONTEND', 'BACKEND', 'UI DESIGN', 'ANDROID', 'AI'];
+  const A1 = [[111, 210, 255], [255, 210, 122], [255, 174, 221], [141, 245, 194], [196, 186, 255]];
+  const A2 = [[59, 108, 255], [255, 126, 61], [197, 91, 255], [31, 191, 143], [116, 96, 255]];
+  const PY = 250, PR = 128, STEP = 236;
+  const app = document.getElementById('app');
+  const view = document.getElementById('view');
+  const tabbar = document.getElementById('tabbar');
+  const S = { view: 'pre', dir: 0, pos: 0, drag: false, scroll: 0, user: null, progress: 0, form: RDC.emptyUser(), active: 0, focus: false };
+
+  const ICON = {
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    go: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    down: '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+    right: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>'
+  };
+  let uid = 0;
+  const rocket = () => {
+    const k = ++uid;
+    return `<svg viewBox="0 0 64 150">
+    <defs>
+      <linearGradient id="rb${k}" x1="0" x2="1"><stop offset="0" stop-color="#9FB0E6"/><stop offset=".3" stop-color="#fff"/><stop offset=".62" stop-color="#E4EAFF"/><stop offset="1" stop-color="#7F8FCF"/></linearGradient>
+      <linearGradient id="rn${k}" x1="0" x2="1"><stop offset="0" style="stop-color:var(--a2)"/><stop offset=".4" style="stop-color:var(--a1)"/><stop offset="1" style="stop-color:var(--a2)"/></linearGradient>
+      <linearGradient id="rf${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#FFE27A"/><stop offset=".6" stop-color="#FF7A3D"/><stop offset="1" stop-color="#FF3D6E" stop-opacity="0"/></linearGradient>
+      <radialGradient id="rw${k}" cx=".35" cy=".3"><stop offset="0" stop-color="#8FE0FF"/><stop offset="1" stop-color="#0B1450"/></radialGradient>
+    </defs>
+    <g class="flame"><path d="M20 112 Q32 168 44 112 Z" fill="url(#rf${k})"/><path d="M26 112 Q32 142 38 112 Z" fill="#fff" opacity=".85"/></g>
+    <path d="M15 74 L2 112 L17 104 Z M49 74 L62 112 L47 104 Z" fill="url(#rn${k})"/>
+    <path d="M32 3 C49 24 52 56 49 106 L15 106 C12 56 15 24 32 3 Z" fill="url(#rb${k})"/>
+    <path d="M32 3 C40 13 45 24 47.5 37 L16.5 37 C19 24 24 13 32 3 Z" fill="url(#rn${k})"/>
+    <rect x="14.6" y="84" width="34.8" height="5" fill="url(#rn${k})" opacity=".9"/>
+    <circle cx="32" cy="58" r="9.5" fill="#DCE4FF"/><circle cx="32" cy="58" r="7" fill="url(#rw${k})"/>
+    <path d="M29 100 L32 84 L35 100 Z" fill="url(#rn${k})"/>
+    <path d="M21 106 L43 106 L40 114 L24 114 Z" fill="#5A6498"/></svg>`;
+  };
+
+  // ---------- 实时渲染的星空和星球 ----------
+  const Scene = (() => {
+    const cv = document.getElementById('gl');
+    const gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    const sh = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('shader', gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, document.getElementById('frag').textContent));
+    gl.bindAttribLocation(prog, 0, 'p');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error('link', gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const U = {};
+    ['uRes', 'uPx', 'uTime', 'uWarp', 'uPos', 'uScroll', 'uP[0]', 'uSpin[0]', 'uC1', 'uC2', 'uTilt'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+
+    const cur = D.map(() => null);
+    const spin = new Float32Array(D.map((d, i) => i * 1.7));
+    const P = new Float32Array(20);
+    const tilt = [0, 0], tiltTo = [0, 0];
+    const st = { warp: 0, warpTo: 0, spinVel: 0, px: 1 };
+    let last = 0, time = 0, onFrame = null;
+
+    function target(i) {
+      const W = app.clientWidth;
+      if (S.view === 'pre') {
+        const d = i - S.pos, k = Math.min(Math.abs(d), 1);
+        return { x: W / 2 + d * STEP, y: PY - S.scroll - k * 16, r: PR * (1 - .5 * k), a: 1 };
+      }
+      const sel = S.view === 'apply' ? S.form.dir : S.user.dir;
+      if (i !== sel) return { x: i < sel ? -260 : W + 260, y: 220, r: 50, a: 0 };
+      return S.view === 'apply' ? { x: W - 57, y: 150, r: 33, a: 1 } : { x: W - 30, y: 192, r: 104, a: 1 };
+    }
+    function resize() {
+      st.px = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(app.clientWidth * st.px);
+      cv.height = Math.round(app.clientHeight * st.px);
+      gl.viewport(0, 0, cv.width, cv.height);
+    }
+    function frame(now) {
+      const dt = Math.min(.05, (now - last) / 1000 || .016);
+      last = now; time += dt;
+      if (!S.drag) S.pos += (S.dir - S.pos) * (1 - Math.exp(-dt * 9));
+      const k = 1 - Math.exp(-dt * 8);
+      st.warp += (st.warpTo - st.warp) * (1 - Math.exp(-dt * 5));
+      st.spinVel *= Math.exp(-dt * 2.5);
+      tilt[0] += (tiltTo[0] - tilt[0]) * k; tilt[1] += (tiltTo[1] - tilt[1]) * k;
+      for (let i = 0; i < 5; i++) {
+        const t = target(i);
+        if (!cur[i]) cur[i] = { x: t.x, y: t.y + 60, r: t.r * .3, a: 0 };
+        const c = cur[i];
+        c.x += (t.x - c.x) * k; c.y += (t.y - c.y) * k; c.r += (t.r - c.r) * k; c.a += (t.a - c.a) * k;
+        spin[i] += dt * (.1 + st.spinVel);
+        P[i * 4] = c.x + tilt[0] * 5; P[i * 4 + 1] = c.y + tilt[1] * 5; P[i * 4 + 2] = c.r; P[i * 4 + 3] = c.a;
+      }
+      // 当前的主色，随滑动在相邻星球之间渐变
+      const pos = S.view === 'pre' ? Math.max(0, Math.min(4, S.pos)) : (S.view === 'apply' ? S.form.dir : S.user.dir);
+      const i0 = Math.floor(pos), i1 = Math.min(4, i0 + 1), f = pos - i0;
+      const mixc = (A) => A[i0].map((v, j) => Math.round(v + (A[i1][j] - v) * f));
+      const c1 = mixc(A1), c2 = mixc(A2);
+      app.style.setProperty('--a1', `rgb(${c1})`);
+      app.style.setProperty('--a2', `rgb(${c2})`);
+      app.style.setProperty('--glow', `rgba(${c2},.55)`);
+      if (onFrame) onFrame();
+
+      gl.uniform2f(U.uRes, cv.width, cv.height);
+      gl.uniform1f(U.uPx, st.px);
+      gl.uniform1f(U.uTime, time);
+      gl.uniform1f(U.uWarp, st.warp);
+      gl.uniform1f(U.uPos, S.view === 'pre' ? S.pos : pos);
+      gl.uniform1f(U.uScroll, S.scroll);
+      gl.uniform4fv(U['uP[0]'], P);
+      gl.uniform1fv(U['uSpin[0]'], spin);
+      gl.uniform3f(U.uC1, c1[0] / 255, c1[1] / 255, c1[2] / 255);
+      gl.uniform3f(U.uC2, c2[0] / 255, c2[1] / 255, c2[2] / 255);
+      gl.uniform2f(U.uTilt, tilt[0], tilt[1]);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      requestAnimationFrame(frame);
+    }
+    window.addEventListener('resize', resize);
+    app.addEventListener('pointermove', (e) => {
+      const r = app.getBoundingClientRect();
+      tiltTo[0] = ((e.clientX - r.left) / r.width - .5) * 2;
+      tiltTo[1] = ((e.clientY - r.top) / r.height - .5) * 2;
+    });
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma === null) return;
+      tiltTo[0] = Math.max(-1, Math.min(1, e.gamma / 30));
+      tiltTo[1] = Math.max(-1, Math.min(1, (e.beta - 40) / 30));
+    });
+    resize();
+    requestAnimationFrame(frame);
+    return {
+      st,
+      pulse(v) { st.warp = Math.max(st.warp, v); },
+      each(fn) { onFrame = fn; }
+    };
+  })();
+
+  const notify = RDCUI.connect((v) => {
+    if (!['pre', 'apply', 'post'].includes(v)) return;
+    if (v === 'post' && !S.user) { S.user = Object.assign({}, RDC.sample.user); S.progress = RDC.sample.progress; }
+    if (v !== 'post') { S.user = null; S.progress = 0; }
+    if (v === 'apply') { S.form = Object.assign(RDC.emptyUser(), { dir: S.dir }); S.active = 0; S.focus = false; }
+    go(v);
+  }, (p) => {
+    if (!S.user) S.user = Object.assign({}, RDC.sample.user);
+    S.progress = p;
+    go('post');
+  });
+  function go(v, opt) {
+    const from = S.view;
+    S.view = v;
+    S.scroll = 0;
+    if (v === 'post') S.dir = S.user.dir;
+    if (v === 'apply') S.dir = S.form.dir;
+    if (v !== 'pre') S.pos = S.dir;
+    app.classList.remove('launching', 'holding');
+    Scene.st.warpTo = 0;
+    if (from !== v) Scene.pulse(.75);
+    Scene.each(null);
+    tabbar.classList.toggle('hide', v === 'apply');
+    document.getElementById('tabdot').hidden = !S.user;
+    ({ pre: renderPre, apply: renderApply, post: renderPost })[v](opt || {});
+    notify(v);
+  }
+
+  // ---------- 报名前 ----------
+  function renderPre() {
+    view.innerHTML = `<div class="page home" id="home">
+      <section class="s1">
+        <header class="top"><div class="brand"><i class="mark"></i><b>RDC</b></div></header>
+        <div class="ghost" id="ghost">${EN.map((w) => `<span>${w}</span>`).join('')}</div>
+        <div class="orbit" id="orbit"><div class="hud"><svg viewBox="-170 -170 340 340"><circle r="150"/><circle class="arc" r="162"/></svg><div class="lock" id="lock"><i></i><i></i><i></i><i></i></div></div></div>
+        <div class="scale" id="picker">${D.map((d, i) => `<button data-i="${i}"><em></em>${d.name}</button>`).join('')}</div>
+        <div class="info" id="info"></div>
+        <button class="cta" id="cta"></button>
+        <div class="more"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+      </section>
+      <section class="s2">
+        <p class="kicker">About RDC</p>
+        <div class="year"><b>2001</b><span>年成立</span></div>
+        <p class="lead">广东工业大学计算机工程研发中心，计算机学院最老牌的技术团队，做互联网、安卓应用、数据库和图形图像。</p>
+        <div class="stats"><div class="glass"><b>20+</b><span>年积淀</span></div><div class="glass"><b>5</b><span>个方向</span></div><div class="glass"><b>3</b><span>轮选拔</span></div></div>
+        <p class="kicker">Flight plan</p>
+        <ol class="legs glass"><li>报名</li><li>面试</li><li>一轮考核</li><li>二轮考核</li><li>抵达</li></ol>
+        <p class="slogan">You <em>build</em> it,<br>You <em>run</em> it.</p>
+      </section>
+    </div>`;
+    const home = view.querySelector('#home');
+    const orbit = view.querySelector('#orbit');
+    const picker = view.querySelector('#picker');
+    const ghosts = Array.from(view.querySelectorAll('#ghost span'));
+    const lock = view.querySelector('#lock');
+    let shownIdx = -1;
+    function show(i) {
+      if (i === shownIdx) return;
+      shownIdx = i;
+      const d = D[i];
+      Array.from(picker.children).forEach((b, k) => b.classList.toggle('on', k === i));
+      view.querySelector('#info').innerHTML = `<div class="info-in"><h2><b>${d.name}星</b><small>${d.full}</small></h2><p class="tag">${d.tagline}</p><h3>${d.reqTitle}</h3><ul>${d.reqs.map((r) => `<li>${r}</li>`).join('')}</ul></div>`;
+      view.querySelector('#cta').innerHTML = `飞往${d.name}星 ${ICON.arrow}`;
+    }
+    Scene.each(() => {
+      const W = app.clientWidth;
+      ghosts.forEach((g, i) => {
+        const d = i - S.pos;
+        g.style.transform = `translateX(calc(-50% + ${d * W * .86}px))`;
+        g.style.opacity = Math.max(0, 1 - Math.abs(d) * 1.2);
+      });
+      show(Math.max(0, Math.min(4, Math.round(S.pos))));
+      lock.classList.toggle('on', !S.drag && Math.abs(S.pos - S.dir) < .03);
+    });
+    const select = (i) => { S.dir = Math.max(0, Math.min(D.length - 1, i)); };
+    let start = null, moved = 0, lastX = 0, base = 0;
+    orbit.addEventListener('pointerdown', (e) => { start = lastX = e.clientX; moved = 0; base = S.pos; S.drag = true; orbit.classList.add('drag'); orbit.setPointerCapture(e.pointerId); });
+    orbit.addEventListener('pointermove', (e) => {
+      if (start === null) return;
+      moved = e.clientX - start;
+      Scene.st.spinVel = Math.max(-6, Math.min(6, Scene.st.spinVel - (e.clientX - lastX) * .05));
+      lastX = e.clientX;
+      const raw = base - moved / STEP;
+      S.pos = raw < 0 ? raw * .35 : raw > 4 ? 4 + (raw - 4) * .35 : raw;
+    });
+    const end = () => {
+      if (start === null) return;
+      orbit.classList.remove('drag');
+      S.drag = false;
+      const x = start - app.getBoundingClientRect().left;
+      start = null;
+      if (Math.abs(moved) < 6) {
+        const W = app.clientWidth;
+        select(S.dir + (x < W * .24 ? -1 : x > W * .76 ? 1 : 0));
+      } else select(Math.round(S.pos + (moved < -30 ? .3 : moved > 30 ? -.3 : 0)));
+    };
+    orbit.addEventListener('pointerup', end);
+    orbit.addEventListener('pointercancel', end);
+    picker.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) select(Number(b.dataset.i)); });
+    view.querySelector('#cta').onclick = () => { S.form = Object.assign(RDC.emptyUser(), { dir: S.dir }); S.active = 0; S.focus = false; go('apply'); };
+    home.addEventListener('scroll', () => { S.scroll = home.scrollTop; });
+    const io = new IntersectionObserver((es) => es.forEach((en) => { if (en.isIntersecting) en.target.classList.add('show'); }), { root: home, threshold: .2 });
+    view.querySelectorAll('.s2 > *').forEach((n, i) => { n.style.transitionDelay = (i % 3) * .06 + 's'; io.observe(n); });
+    show(S.dir);
+  }
+
+  // ---------- 报名页：发射前检查 ----------
+  const ITEMS = [
+    { k: 'name', label: '乘员姓名', type: 'text', ph: '你的名字', mode: 'text' },
+    { k: 'sex', label: '性别', type: 'chips' },
+    { k: 'sid', label: '学号', type: 'text', ph: '10 位学号', max: 10, mode: 'numeric' },
+    { k: 'phone', label: '手机号', type: 'text', ph: '11 位手机号', max: 11, mode: 'tel' },
+    { k: 'academy', label: '学院', type: 'sheet' },
+    { k: 'klass', label: '班级', type: 'sheet' },
+    { k: 'intro', label: '自我介绍', type: 'area', ph: '说说你自己' }
+  ];
+  const ok = (k) => RDC.rules[k](S.form[k]);
+  const shown = (k) => {
+    const v = S.form[k];
+    if (k === 'sex') return v === null ? '' : ['男', '女'][v];
+    if (k === 'academy') return v === null ? '' : RDC.academies[v];
+    return v || '';
+  };
+  function renderApply() {
+    const d = D[S.form.dir];
+    view.innerHTML = `<div class="page apply">
+      <header class="top"><button class="back glass" id="back" aria-label="返回">${ICON.back}</button><h1>发射前检查</h1></header>
+      <div class="dest"><span class="kicker">目的地</span><button class="glass" id="dest">${d.name}星${ICON.down}</button></div>
+      <ul class="checks glass" id="checks"></ul>
+      <aside class="tower"><div class="count" id="count"></div><div class="rail" id="rail">${ITEMS.map(() => '<i class="tick"></i>').join('')}</div><div class="rocket">${rocket()}</div><div class="pad"><div class="smoke"><i></i><i></i><i></i><i></i></div></div></aside>
+      <button class="launch glass" id="launch"><span class="fill"></span><b></b></button>
+    </div>`;
+    view.querySelector('#back').onclick = () => go('pre');
+    view.querySelector('#dest').onclick = async () => {
+      const v = await RDCUI.sheet('选择目的地', D.map((x, i) => ({ label: x.name + '星', hint: x.full, value: i })), S.form.dir);
+      if (v !== undefined && v !== S.form.dir) { S.form.dir = v; S.dir = v; S.pos = v; view.querySelector('#dest').innerHTML = D[v].name + '星' + ICON.down; Scene.pulse(.5); }
+    };
+    drawRows();
+    bindLaunch();
+  }
+  function status() {
+    const count = view.querySelector('#count');
+    if (!count) return;
+    const n = ITEMS.filter((it) => ok(it.k)).length;
+    const left = ITEMS.length - n;
+    count.innerHTML = `T-${left}<small>${left ? '待检查' : '就绪'}</small>`;
+    view.querySelector('#rail').style.setProperty('--n', n);
+    Array.from(view.querySelectorAll('.tick')).forEach((t, i) => t.classList.toggle('on', i < n));
+    const btn = view.querySelector('#launch');
+    btn.classList.toggle('ready', left === 0);
+    if (!btn.classList.contains('hold')) btn.querySelector('b').textContent = left === 0 ? '按住发射' : `还差 ${left} 项`;
+    ITEMS.forEach((it, i) => {
+      const row = view.querySelector(`.row[data-i="${i}"]`);
+      row.classList.toggle('ok', ok(it.k));
+      const nb = row.querySelector('.nextbtn');
+      if (nb) nb.disabled = !ok(it.k);
+      const hint = row.querySelector('#hint');
+      if (hint) hint.textContent = S.form[it.k] && !ok(it.k) ? RDC.hints[it.k] : '';
+    });
+  }
+  function drawRows() {
+    const list = view.querySelector('#checks');
+    list.innerHTML = ITEMS.map((it, i) => {
+      const act = i === S.active;
+      let edit = '';
+      if (act) {
+        if (it.type === 'text') edit = `<div class="field"><input id="inp" inputmode="${it.mode}" placeholder="${it.ph}" ${it.max ? `maxlength="${it.max}"` : ''} value="${shown(it.k)}"><button class="nextbtn" aria-label="下一项">${ICON.go}</button></div><p class="hint" id="hint"></p>`;
+        if (it.type === 'chips') edit = `<div class="chips">${['男', '女'].map((t, v) => `<button data-v="${v}" class="${S.form.sex === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+        if (it.type === 'sheet') edit = `<button class="pick" id="pick"><span>${shown(it.k) || (it.k === 'klass' && S.form.academy === null ? '先选学院' : '请选择')}</span>${ICON.down}</button>`;
+        if (it.type === 'area') edit = `<textarea id="inp" maxlength="300" placeholder="${it.ph}">${shown(it.k)}</textarea><div class="area-foot"><span id="len">${S.form.intro.length} / 300</span><button class="nextbtn">填好了</button></div>`;
+      }
+      return `<li class="row${act ? ' act' : ''}" data-i="${i}"><i class="lamp"></i><div class="row-main"><span class="row-label">${it.label}</span><span class="row-val">${act && it.type !== 'sheet' && it.type !== 'chips' ? '' : shown(it.k)}</span></div>${act ? `<div class="row-edit">${edit}</div>` : ''}</li>`;
+    }).join('');
+    const it = ITEMS[S.active];
+    const row = list.querySelector('.row.act');
+    list.querySelectorAll('.row-main').forEach((m) => { m.onclick = () => { S.active = Number(m.parentNode.dataset.i); drawRows(); }; });
+    if (row && it) {
+      const inp = row.querySelector('#inp');
+      const advance = () => {
+        if (!ok(it.k)) return;
+        const nextIdx = ITEMS.findIndex((x, i) => i > S.active && !ok(x.k));
+        S.active = nextIdx >= 0 ? nextIdx : ITEMS.findIndex((x) => !ok(x.k));
+        drawRows();
+      };
+      if (inp) {
+        inp.addEventListener('input', () => {
+          S.form[it.k] = inp.value;
+          const len = row.querySelector('#len');
+          if (len) len.textContent = inp.value.length + ' / 300';
+          status();
+        });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && it.type === 'text') advance(); });
+        if (S.focus) inp.focus({ preventScroll: true });
+      }
+      const nb = row.querySelector('.nextbtn');
+      if (nb) nb.onclick = advance;
+      row.querySelectorAll('.chips button').forEach((b) => { b.onclick = () => { S.form.sex = Number(b.dataset.v); advance(); }; });
+      const pick = row.querySelector('#pick');
+      if (pick) pick.onclick = async () => {
+        if (it.k === 'academy') {
+          const v = await RDCUI.sheet('选择学院', RDC.academies.map((a, i) => ({ label: a, value: i })), S.form.academy);
+          if (v === undefined) return;
+          if (v !== S.form.academy) S.form.klass = '';
+          S.form.academy = v;
+        } else {
+          if (S.form.academy === null) { S.active = 4; drawRows(); return; }
+          const v = await RDCUI.sheet('选择班级', RDC.classes[S.form.academy].map((c) => ({ label: c, value: c })), S.form.klass);
+          if (v === undefined) return;
+          S.form.klass = v;
+        }
+        advance();
+      };
+    }
+    S.focus = true;
+    status();
+  }
+  function bindLaunch() {
+    const btn = view.querySelector('#launch');
+    const label = btn.querySelector('b');
+    const HOLD = 1500;
+    let t0 = 0, raf = 0;
+    const stop = () => {
+      if (!t0) return;
+      t0 = 0;
+      cancelAnimationFrame(raf);
+      btn.classList.remove('hold');
+      btn.style.setProperty('--p', 0);
+      app.classList.remove('holding');
+      Scene.st.warpTo = 0;
+      status();
+    };
+    const tick = () => {
+      const p = Math.min(1, (performance.now() - t0) / HOLD);
+      btn.style.setProperty('--p', p);
+      label.textContent = p < 1 ? `保持按住 ${3 - Math.floor(p * 3)}` : '点火';
+      Scene.st.warpTo = p * .35;
+      if (p < 1) { raf = requestAnimationFrame(tick); return; }
+      t0 = 0;
+      if (navigator.vibrate) navigator.vibrate(60);
+      app.classList.remove('holding');
+      app.classList.add('launching');
+      Scene.st.warpTo = 1;
+      const fx = document.getElementById('fx');
+      setTimeout(() => fx.classList.add('on'), 1000);
+      setTimeout(() => {
+        S.user = Object.assign({}, S.form);
+        S.progress = 1;
+        go('post', { fly: true });
+        fx.classList.remove('on');
+      }, 1500);
+    };
+    btn.addEventListener('pointerdown', (e) => {
+      if (!btn.classList.contains('ready')) {
+        const miss = ITEMS.findIndex((x) => !ok(x.k));
+        if (miss >= 0 && miss !== S.active) { S.active = miss; drawRows(); }
+        return;
+      }
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      btn.setPointerCapture(e.pointerId);
+      btn.classList.add('hold');
+      app.classList.add('holding');
+      t0 = performance.now();
+      tick();
+    });
+    btn.addEventListener('pointerup', stop);
+    btn.addEventListener('pointercancel', stop);
+  }
+
+  // ---------- 报名后：航线 ----------
+  function renderPost(opt) {
+    const u = S.user;
+    const d = D[u.dir];
+    const st = RDC.stageOf(S.progress);
+    const F = [.03, .34, .62, .88];
+    const SIDE = ['above', 'left', 'right', 'below'];
+    const PATH = 'M 52 400 C 150 396, 280 360, 244 292 S 70 256, 108 180 S 196 136, 252 140';
+    const stageName = RDC.stages[Math.min(st.step, 3)];
+    const next = {
+      reserve: { t: `预约${stageName}时间`, b: '去预约' },
+      reserved: { t: `${stageName}已预约`, s: RDC.sample.slot, b: '改时间' },
+      failed: { t: '本次航程到此结束', b: '' },
+      done: { t: '已抵达，欢迎加入 RDC', b: '' }
+    }[st.state];
+    view.innerHTML = `<div class="page">
+      <header class="top"><div class="brand"><i class="mark"></i><b>RDC</b></div></header>
+      <section class="post-head"><p class="kicker">Destination</p><h1><b>${d.name}星</b></h1><p>乘员 ${u.name} · ${d.full}</p></section>
+      <section class="route" id="route">
+        <svg viewBox="0 0 375 440"><defs><linearGradient id="rg" gradientUnits="userSpaceOnUse" x1="52" y1="400" x2="252" y2="140"><stop offset="0" style="stop-color:var(--a2)"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>
+          <path class="todo" d="${PATH}"/><path class="halo" id="halo" d="${PATH}"/><path class="done" id="done" d="${PATH}"/><g id="nodes"></g></svg>
+        <div class="ship" id="ship">${rocket()}</div>
+      </section>
+      <section class="next glass">
+        <div class="next-main"><div><span class="kicker">下一步</span><b>${next.t}</b>${next.s ? `<em>${next.s}</em>` : ''}</div>${next.b ? `<button id="act">${next.b}</button>` : ''}</div>
+        <button class="msg" id="msg"><i></i><span>${RDC.messages[S.progress]}</span>${ICON.right}</button>
+      </section>
+    </div>`;
+    const route = view.querySelector('#route');
+    const done = view.querySelector('#done');
+    const halo = view.querySelector('#halo');
+    const L = done.getTotalLength();
+    const at = (f) => done.getPointAtLength(L * f);
+    const curF = st.state === 'done' ? 1 : F[Math.min(st.step, 3)];
+    const NS = 'http://www.w3.org/2000/svg';
+    F.forEach((f, i) => {
+      const p = at(f);
+      const kind = i < st.step || st.state === 'done' ? 'done' : i === st.step ? 'cur' : 'todo';
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', p.x); c.setAttribute('cy', p.y);
+      c.setAttribute('r', kind === 'cur' ? 15 : 4.5);
+      c.setAttribute('class', 'node-' + kind);
+      view.querySelector('#nodes').appendChild(c);
+      const side = SIDE[i];
+      const off = { below: [0, 16], above: [4, -14], left: [-22, 0], right: [24, 0] }[side];
+      const label = document.createElement('div');
+      label.className = `wp ${kind} ${side}`;
+      label.style.left = p.x + off[0] + 'px';
+      label.style.top = p.y + off[1] + 'px';
+      const state = kind === 'done' ? '已完成' : kind === 'cur' ? { reserve: '待预约', reserved: '已预约', failed: '未通过' }[st.state] : '';
+      label.innerHTML = `<b>${RDC.stages[i]}</b>${state ? `<small>${state}</small>` : ''}`;
+      route.appendChild(label);
+    });
+    const ship = view.querySelector('#ship');
+    function place(f) {
+      const p = at(f), q = at(Math.min(1, f + .012));
+      const ang = Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI + 90;
+      ship.style.transform = `translate(${p.x}px,${p.y}px) rotate(${ang}deg)`;
+      done.style.strokeDasharray = halo.style.strokeDasharray = `${L * f} ${L}`;
+    }
+    if (opt.fly) {
+      const t0 = performance.now();
+      (function tick(t) {
+        const k = Math.max(0, Math.min(1, (t - t0 - 300) / 1700));
+        place(curF * (1 - Math.pow(1 - k, 3)));
+        if (k < 1 && S.view === 'post') requestAnimationFrame(tick);
+      })(t0);
+    } else place(curF);
+    const act = view.querySelector('#act');
+    if (act) act.onclick = () => RDCUI.toast('预约页在下一批样稿里');
+    view.querySelector('#msg').onclick = () => RDCUI.toast('消息页在下一批样稿里');
+  }
+
+  tabbar.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.tab === 'home') return;
+    RDCUI.toast((b.dataset.tab === 'msg' ? '消息' : '我的') + '页在下一批样稿里');
+  });
+
+  const q = new URLSearchParams(location.search);
+  const first = (location.hash || '#pre').slice(1);
+  if (q.has('dir')) S.dir = S.pos = Number(q.get('dir'));
+  if (first === 'post') { S.user = Object.assign({}, RDC.sample.user, q.has('dir') ? { dir: S.dir } : {}); S.progress = q.has('progress') ? Number(q.get('progress')) : RDC.sample.progress; }
+  if (first === 'apply') S.form = Object.assign(RDC.emptyUser(), { dir: S.dir });
+  go(['pre', 'apply', 'post'].includes(first) ? first : 'pre');
+})();
+</script>
+</body>
+</html>
