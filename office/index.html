@@ -29,9 +29,9 @@ svg { display: block; }
 .layer { position: absolute; inset: 0; background: var(--bg); overflow: hidden; }
 #app.ready .layer { transition: transform var(--t3) var(--out), opacity var(--t3) var(--out), background-color var(--t2) var(--out), visibility 0s linear 0s; }
 #home.back { transform: translateX(-22%); opacity: .55; pointer-events: none; }
-#apply { transform: translateX(100%); visibility: hidden; box-shadow: -16px 0 40px -20px rgba(31, 35, 41, .22); }
-#app.ready #apply:not(.on) { transition-delay: 0s, 0s, 0s, var(--t3); }
-#apply.on { transform: none; visibility: visible; }
+.push { transform: translateX(100%); visibility: hidden; box-shadow: -16px 0 40px -20px rgba(31, 35, 41, .22); }
+#app.ready .push:not(.on) { transition-delay: 0s, 0s, 0s, var(--t3); }
+.push.on { transform: none; visibility: visible; }
 #apply.leaving { background: transparent; box-shadow: none; pointer-events: none; }
 #apply.leaving .nav, #apply.leaving .a-prog, #apply.leaving .a-bar { opacity: 0; }
 .snap, .snap *, .snap *::before, .snap *::after { transition: none !important; }
@@ -51,7 +51,7 @@ svg { display: block; }
 .scroll::-webkit-scrollbar { display: none; }
 
 .tab { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding-top: 8px; display: flex; z-index: 6; background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); border-top: 1px solid #ECEDF0; --at: 0; }
-.tab button { flex: 1; height: 46px; text-align: center; font-size: 11px; color: var(--mute); transition: color var(--t1) var(--out); }
+.tab button { position: relative; flex: 1; height: 46px; text-align: center; font-size: 11px; color: var(--mute); transition: color var(--t1) var(--out); }
 .tab svg { width: 24px; height: 24px; margin: 0 auto 2px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t2) var(--spring); }
 .tab button:active svg { transform: scale(.86); transition: transform 90ms ease-out; }
 .tab .on { color: var(--blue); font-weight: 600; }
@@ -66,6 +66,8 @@ svg { display: block; }
 .btn.s { height: 28px; padding: 0 13px; border-radius: 8px; font-size: 13px; }
 .btn.big { height: 46px; border-radius: 12px; font-size: 16px; }
 .btn.g { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+.btn:disabled { background: #B5CAFF; cursor: default; }
+.link { padding: 4px 0 4px 12px; color: var(--blue); font-size: 14px; font-weight: 500; }
 .btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tap { transition: transform var(--t2) var(--spring); }
 .tap:active { transform: scale(.96); transition: transform 90ms ease-out; }
@@ -77,6 +79,7 @@ svg { display: block; }
 @keyframes sheen { 0%, 72% { transform: translateX(-120%) skewX(-12deg); } 100% { transform: translateX(340%) skewX(-12deg); } }
 .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--blue-bg); color: var(--blue); }
 .tag.g { background: var(--green-bg); color: #12935A; } .tag.n { background: #ECEDF0; color: var(--sub); } .tag.o { background: #FFF1E3; color: #D9690F; }
+.tag.p { background: #F0ECFF; color: #6A4FE0; } .tag.t { background: #E1F6F4; color: #0B8F82; }
 .tile { display: grid; place-items: center; border-radius: 12px; color: #fff; background: var(--c); }
 .tile svg { width: 55%; height: 55%; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fe { --c: var(--fe); } .be { --c: var(--be); } .ui { --c: var(--ui); } .an { --c: var(--an); } .ai { --c: var(--ai); }
@@ -180,7 +183,7 @@ svg { display: block; }
 .fly { position: fixed; z-index: 45; margin: 0; pointer-events: none; transform-origin: 0 0; will-change: transform; }
 
 /* ---------- 入组申请 ---------- */
-#apply .nav { padding-left: 10px; gap: 2px; background: var(--bg); }
+.push .nav { padding-left: 10px; gap: 2px; background: var(--bg); }
 .a-back { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
 .a-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .a-prog { position: absolute; left: 0; right: 0; top: 88px; height: 34px; padding: 0 20px 6px; z-index: 5; display: flex; align-items: center; gap: 12px; background: linear-gradient(var(--bg) 70%, rgba(245, 246, 248, 0)); transition: opacity var(--t2) var(--out); }
@@ -194,17 +197,18 @@ svg { display: block; }
 .a-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; gap: 10px; padding: 10px 16px 44px; background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); border-top: 1px solid #ECEDF0; transition: opacity var(--t2) var(--out); }
 .a-prev { flex: 0 0 104px; transition: flex-basis var(--t2) var(--out), opacity var(--t1) var(--out), margin var(--t2) var(--out), padding var(--t2) var(--out), transform var(--t2) var(--spring); }
 .a-prev.hide { flex-basis: 0; margin-right: -10px; padding: 0; opacity: 0; pointer-events: none; }
-.a-next { flex: 1; clip-path: inset(0 0 0 0 round 12px); transition: clip-path var(--t3) var(--out), background-color var(--t2) var(--out), transform var(--t2) var(--spring); }
-.a-next .lb { transition: opacity var(--t1) var(--out), transform var(--t1) var(--out); }
-.a-next .sp, .a-next .ck { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; }
-.a-next .sp { stroke-width: 2.4; }
-.a-next.loading { clip-path: inset(0 calc(50% - 23px) 0 calc(50% - 23px) round 23px); pointer-events: none; }
-.a-next.loading .lb { opacity: 0; transform: scale(.9); }
-.a-next.loading .sp { opacity: 1; animation: spin 760ms linear infinite; }
-.a-next.ok { background: var(--green); }
-.a-next.ok .sp { opacity: 0; animation: none; }
-.a-next.ok .ck { opacity: 1; stroke-width: 2.4; }
-.a-next.ok .ck path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--t2) var(--out) 60ms; }
+.a-next { flex: 1; }
+.act { clip-path: inset(0 0 0 0 round 12px); transition: clip-path var(--t3) var(--out), background-color var(--t2) var(--out), transform var(--t2) var(--spring); }
+.act .lb { transition: opacity var(--t1) var(--out), transform var(--t1) var(--out); }
+.act .sp, .act .ck { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; }
+.act .sp { stroke-width: 2.4; }
+.act.loading { clip-path: inset(0 calc(50% - 23px) 0 calc(50% - 23px) round 23px); pointer-events: none; }
+.act.loading .lb { opacity: 0; transform: scale(.9); }
+.act.loading .sp { opacity: 1; animation: spin 760ms linear infinite; }
+.act.ok { background: var(--green); }
+.act.ok .sp { opacity: 0; animation: none; }
+.act.ok .ck { opacity: 1; stroke-width: 2.4; }
+.act.ok .ck path { stroke-dashoffset: 0; transition: stroke-dashoffset var(--t2) var(--out) 60ms; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .groups { border-radius: 14px; transition: box-shadow var(--t3) var(--out); will-change: transform; }
@@ -323,8 +327,9 @@ svg { display: block; }
 .app-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t3) var(--out); }
 .app.open .app-more { grid-template-rows: 1fr; }
 .app-more > div { overflow: hidden; min-height: 0; }
-.kv { margin-top: 14px; padding-top: 8px; border-top: 1px solid #F0F1F3; opacity: 0; transform: translateY(-6px); transition: opacity var(--t2) var(--out), transform var(--t2) var(--out); }
-.app.open .kv { opacity: 1; transform: none; transition-delay: 80ms; }
+.app-more .more-in { margin-top: 14px; padding-top: 8px; border-top: 1px solid #F0F1F3; opacity: 0; transform: translateY(-6px); transition: opacity var(--t2) var(--out), transform var(--t2) var(--out); }
+.app.open .more-in { opacity: 1; transform: none; transition-delay: 80ms; }
+.kv-ft { display: flex; justify-content: flex-end; padding: 8px 0 2px; }
 .kv div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: 14px; }
 .kv dt { flex: none; color: var(--sub); }
 .kv dd { text-align: right; }
@@ -357,6 +362,7 @@ svg { display: block; }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.38); opacity: .35; } }
 .dot.pop::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px var(--green); animation: ring 640ms var(--out) forwards; }
 @keyframes ring { from { transform: scale(1); opacity: .7; } to { transform: scale(2.5); opacity: 0; } }
+.dot.pop.b::after { box-shadow: 0 0 0 2px var(--blue); }
 .ln { position: absolute; left: 17px; top: 38px; bottom: -12px; width: 2px; z-index: 1; border-radius: 1px; background: #E1E4EA; overflow: hidden; }
 .ln b { position: absolute; inset: 0; background: var(--green); transform: scaleY(0); transform-origin: top; transition: transform var(--t2) var(--io) calc(var(--d) + 190ms); }
 .nd[data-s="done"] .ln b { transform: none; }
@@ -375,7 +381,9 @@ svg { display: block; }
 .nd.ext .n-extra p { opacity: 1; }
 .n-extra p svg { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .n-extra p.slot { color: var(--ink2); font-weight: 500; font-variant-numeric: tabular-nums; }
-.msg { display: flex; gap: 12px; margin-top: 12px; padding: 14px 16px; }
+.msg { display: flex; gap: 12px; margin-top: 12px; padding: 14px 16px; cursor: pointer; }
+.msg > div:nth-child(2) { flex: 1; min-width: 0; }
+.msg > svg { flex: none; align-self: center; width: 18px; height: 18px; fill: none; stroke: #B4B9C2; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); }
 .msg .av { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--blue); color: #fff; display: grid; place-items: center; font: 700 15px var(--num); }
 .msg b { font-size: 14px; }
 .msg b small { margin-left: 6px; font-weight: 400; color: var(--mute); font-size: 12px; }
@@ -396,6 +404,122 @@ svg { display: block; }
 .sheet-item.on::after { content: ""; flex: none; margin-left: auto; width: 13px; height: 7px; border-left: 2.2px solid var(--blue); border-bottom: 2.2px solid var(--blue); border-radius: 1px; transform: translateY(-2px) rotate(-45deg); }
 .toast { position: fixed; left: 50%; bottom: 108px; z-index: 60; max-width: 80%; padding: 9px 16px; border-radius: 20px; background: rgba(31, 35, 41, .92); color: #fff; font-size: 14px; white-space: nowrap; box-shadow: 0 10px 24px -10px rgba(31, 35, 41, .5); pointer-events: none; opacity: 0; transform: translate(-50%, 18px) scale(.94); transition: transform var(--t2) var(--out), opacity var(--t1) var(--out); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); transition: transform var(--t3) var(--spring), opacity var(--t1) var(--out); }
+
+
+/* ---------- 底部导航的三页 ---------- */
+.pane { opacity: 0; visibility: hidden; }
+.pane.on { opacity: 1; visibility: visible; }
+#app.ready .pane { transition: opacity var(--t1) var(--out), visibility 0s linear var(--t1); }
+#app.ready .pane.on { transition: opacity var(--t2) var(--out); }
+.pane.slide { animation: paneIn var(--t3) var(--out); }
+@keyframes paneIn { from { transform: translateX(var(--from, 28px)); } }
+.tdot { position: absolute; left: calc(50% + 5px); top: -1px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px #fff; transform: scale(0); transition: transform var(--t2) var(--spring); }
+.tab.unread .tdot { transform: none; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 72px 0 0; font-size: 15px; color: var(--sub); }
+.empty svg { width: 120px; height: 90px; }
+.empty b { font-weight: 500; }
+.empty .fl { --fy: -5px; animation: float 5s ease-in-out infinite; }
+
+/* 消息 */
+.notes { padding: 2px 0; }
+.note + .note::before { content: ""; display: block; height: 1px; margin: 0 16px; background: #F0F1F3; }
+.enter .note { animation: rise var(--t3) var(--out) backwards; animation-delay: calc(90ms + var(--j) * 50ms); }
+.note-h { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 18px; column-gap: 8px; align-items: center; width: 100%; padding: 14px 16px 14px 32px; }
+.ndot { position: absolute; left: 14px; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); transform: scale(0); transition: transform var(--t2) var(--spring); }
+.note.unread .ndot { transform: none; }
+.note-m { display: flex; align-items: center; gap: 8px; }
+.note-m small { font-size: 12px; color: var(--mute); }
+.note-h > svg { width: 18px; height: 18px; fill: none; stroke: #B4B9C2; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t2) var(--out); }
+.note.open .note-h > svg { transform: rotate(180deg); }
+.note-s { grid-column: 1 / -1; display: grid; grid-template-rows: 1fr; font-size: 15px; color: var(--ink2); transition: grid-template-rows var(--t3) var(--out), opacity var(--t2) var(--out); }
+.note-s > span { overflow: hidden; min-height: 0; }
+.note-s > span::before { content: ""; display: block; height: 6px; }
+.note.unread .note-s { color: var(--ink); font-weight: 500; }
+.note.open .note-s { grid-template-rows: 0fr; opacity: 0; }
+.note-b { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t3) var(--out); }
+.note.open .note-b { grid-template-rows: 1fr; }
+.note-b > div { overflow: hidden; min-height: 0; }
+.note-t { padding: 0 16px 16px 32px; font-size: 15px; line-height: 1.7; color: var(--ink2); opacity: 0; transform: translateY(-6px); transition: opacity var(--t2) var(--out), transform var(--t2) var(--out); }
+.note.open .note-t { opacity: 1; transform: none; transition-delay: 80ms; }
+.note-t .from { margin-top: 8px; text-align: right; font-size: 13px; color: var(--mute); }
+
+/* 我的 */
+.me-head { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 4px 20px; }
+.ava { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, #7FAAFF, var(--blue) 52%, #7B61FF); box-shadow: 0 10px 18px -10px rgba(47, 107, 255, .75); color: #fff; font: 600 24px/1 -apple-system, "PingFang SC", sans-serif; font-style: normal; }
+.ava.blank { position: relative; background: #fff; box-shadow: none; border: 1.5px dashed #B4B9C2; }
+.ava.blank::before, .ava.blank::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 2px; margin: -1px 0 0 -8px; border-radius: 1px; background: #B4B9C2; }
+.ava.blank::after { transform: rotate(90deg); }
+.ava.pop { animation: pulse var(--t3) var(--spring); }
+.me-head > div { flex: 1; min-width: 0; }
+.me-head b { display: block; font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-head p { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.me-head > svg, .links .go { flex: none; width: 18px; height: 18px; fill: none; stroke: #B4B9C2; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); }
+.info { padding: 14px 16px 10px; }
+.info-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 16px; font-weight: 600; }
+.none { padding: 30px 16px 28px; text-align: center; }
+.none b { display: block; margin-bottom: 16px; font-size: 15px; font-weight: 500; color: var(--sub); }
+.links { margin-top: 12px; padding: 2px 0; overflow: hidden; }
+.links button { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 16px; font-size: 15px; transition: background-color var(--t1) var(--out); }
+.links button:active { background: #F7F8FA; }
+.links button + button { box-shadow: inset 0 1px 0 #F0F1F3; }
+.links .ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--blue-bg); }
+.links .ic svg { width: 18px; height: 18px; fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.links .go { margin-left: auto; }
+.sheet.login { padding: 0 20px 34px; }
+.lg-row { display: flex; align-items: center; gap: 14px; padding: 8px 0 20px; }
+.lg-row .ava { width: 56px; height: 56px; }
+.lg-row .inp { flex: 1; }
+.lg-row .inp input { padding-right: 12px; }
+.sheet.login .btn { display: flex; width: 100%; transition: background-color var(--t2) var(--out), transform var(--t2) var(--spring); }
+
+/* ---------- 预约 ---------- */
+.r-scroll { padding: 96px 16px 150px; }
+.days { padding: 14px 12px 12px; }
+.days-h { display: block; padding: 0 4px 10px; font: 700 17px var(--num); }
+.days-row { position: relative; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; --di: 0; }
+.days-row::-webkit-scrollbar { display: none; }
+.days-row button { position: relative; z-index: 1; flex: none; width: 56px; padding-bottom: 10px; text-align: center; }
+.days-row small { display: block; height: 18px; font-size: 12px; color: var(--mute); transition: color var(--t2) var(--out); }
+.days-row b { display: grid; place-items: center; width: 40px; height: 40px; margin: 6px auto 0; border-radius: 50%; font: 600 17px var(--num); transition: color var(--t2) var(--out), transform var(--t2) var(--spring); }
+.days-row button:active b { transform: scale(.9); transition: transform 90ms ease-out; }
+.days-row .on b { color: #fff; }
+.days-row .on small { color: var(--blue); font-weight: 600; }
+.days-ind { position: absolute; left: 8px; top: 24px; width: 40px; height: 40px; border-radius: 50%; background: var(--blue); box-shadow: 0 8px 14px -6px rgba(47, 107, 255, .7); transform: translateX(calc(var(--di) * 60px)); transition: transform var(--t3) var(--out); }
+.mine-dot { position: absolute; left: 50%; bottom: 1px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--blue); }
+.r-h { margin: 18px 4px 8px; font-size: 13px; color: var(--mute); }
+.slots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rslot { position: relative; padding: 11px 14px 10px; border-radius: 12px; background: #fff; box-shadow: var(--card), inset 0 0 0 1.5px transparent; transition: box-shadow var(--t2) var(--out), background-color var(--t2) var(--out), transform var(--t2) var(--spring); }
+.rslot b { display: block; font: 600 15px var(--num); font-variant-numeric: tabular-nums; }
+.rslot small { display: block; margin-top: 2px; font-size: 12px; color: var(--mute); }
+.rslot.few small { color: #D9690F; }
+.rslot.full { background: #ECEDF0; box-shadow: none; color: #A8ADB7; cursor: default; }
+.rslot.full small { color: #A8ADB7; }
+.rslot.mine { background: #F3F6FF; box-shadow: inset 0 0 0 1.5px #A9C1FF; }
+.rslot.mine small { color: var(--blue); font-weight: 500; }
+.rslot.on { background: #F3F6FF; box-shadow: 0 8px 16px -10px rgba(47, 107, 255, .6), inset 0 0 0 1.5px var(--blue); }
+.pk { position: absolute; right: 10px; top: 10px; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); transform: scale(0); transition: transform var(--t2) var(--spring); }
+.pk .ck { width: 18px; height: 18px; }
+.pk .ck path { transition: stroke-dashoffset var(--t2) var(--out) 80ms; }
+.rslot.on .pk { transform: none; }
+.rslot.on .pk path { stroke-dashoffset: 0; }
+#rsSlots.in .rslot, #rsSlots.in .r-h { animation: slotIn var(--t2) var(--out) backwards; animation-delay: calc(var(--i) * 26ms); }
+@keyframes slotIn { from { opacity: 0; transform: translateX(var(--sx, 14px)); } }
+.r-bar { align-items: center; transform: translateY(100%); transition: transform var(--t3) var(--out); }
+.r-bar.show { transform: none; }
+.r-pick { flex: 1; min-width: 0; }
+.r-pick small { display: block; font-size: 13px; color: var(--sub); }
+.r-pick b { display: block; font: 700 18px/1.3 var(--num); font-variant-numeric: tabular-nums; }
+.r-bar .btn { flex: 0 0 136px; }
+
+/* ---------- 开场 ---------- */
+.splash { position: absolute; inset: 0; z-index: 30; }
+.splash-bg { position: absolute; inset: 0; background: var(--bg); }
+.splash .mark { position: absolute; }
+.splash .mark::after { animation: dotIn 420ms var(--spring) 300ms backwards; }
+@keyframes dotIn { from { transform: scale(0); } }
+#home.intro .nav .mark { visibility: hidden; }
+.nav-t { transition: opacity var(--t2) var(--out); }
+#home.intro-t .nav-t { opacity: 0; }
 
 /* 截图核对用：?still=1 关掉全部动画 */
 .still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
@@ -420,26 +544,38 @@ svg { display: block; }
   <g id="g-back"><path d="M15 5l-7 7 7 7"/></g>
   <g id="g-down"><path d="M6 9l6 6 6-6"/></g>
   <g id="g-clock"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></g>
+  <g id="g-chat"><path d="M4 6.500A2.500 2.500 0 0 1 6.500 4h11A2.500 2.500 0 0 1 20 6.500v7a2.500 2.500 0 0 1-2.500 2.500H11l-4 3.500V16h-.500A2.500 2.500 0 0 1 4 13.500z"/><path d="M9 10h.01M12 10h.01M15 10h.01"/></g>
+  <g id="g-share"><path d="M12 14V4M8 7.500L12 4l4 3.500"/><path d="M6 11.500v6A1.500 1.500 0 0 0 7.500 19h9a1.500 1.500 0 0 0 1.500-1.500v-6"/></g>
 </defs></svg>
 
 <div id="app">
   <div class="layer" id="home">
     <header class="nav"><i class="mark"></i><div class="nav-t"><span>RDC 招新</span><span id="navHello"></span></div></header>
-    <div class="scroll" id="homeScroll"><div id="homeBody"></div></div>
+    <div class="scroll pane on" id="homeScroll"><div id="homeBody"></div></div>
+    <div class="scroll pane" id="msgScroll"><div id="msgBody"></div></div>
+    <div class="scroll pane" id="meScroll"><div id="meBody"></div></div>
     <nav class="tab" id="tab">
       <i class="ind"></i>
       <button type="button" class="on" data-tab="home"><svg viewBox="0 0 24 24"><use href="#t-home"/></svg>首页</button>
-      <button type="button" data-tab="msg"><svg viewBox="0 0 24 24"><use href="#t-msg"/></svg>消息</button>
+      <button type="button" data-tab="msg"><svg viewBox="0 0 24 24"><use href="#t-msg"/></svg><i class="tdot"></i>消息</button>
       <button type="button" data-tab="me"><svg viewBox="0 0 24 24"><use href="#t-me"/></svg>我的</button>
     </nav>
   </div>
-  <div class="layer" id="apply">
-    <header class="nav"><button type="button" class="a-back tap" id="apBack" aria-label="返回"><svg viewBox="0 0 24 24"><use href="#g-back"/></svg></button><span>入组申请</span></header>
+  <div class="layer push" id="apply">
+    <header class="nav"><button type="button" class="a-back tap" id="apBack" aria-label="返回"><svg viewBox="0 0 24 24"><use href="#g-back"/></svg></button><span id="apTitle">入组申请</span></header>
     <div class="a-prog"><div class="segs" id="segs"><i></i><i></i><i></i><i></i><i></i></div><em id="apCount"></em></div>
     <div class="scroll a-scroll" id="apScroll"><div id="apBody"></div></div>
     <div class="a-bar" id="apBar">
       <button type="button" class="btn big g a-prev tap" id="apPrev">上一步</button>
-      <button type="button" class="btn big a-next tap" id="apNext"><span class="lb" id="apNextLb">下一步</span><svg class="sp" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-linecap="round"><path d="M11 2.500a8.500 8.500 0 1 1-8.500 8.500"/></svg><svg class="ck" viewBox="0 0 20 20"><path d="M6 10.200l2.800 2.800 5.400-5.600"/></svg></button>
+      <button type="button" class="btn big a-next act tap" id="apNext"><span class="lb" id="apNextLb">下一步</span><svg class="sp" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-linecap="round"><path d="M11 2.500a8.500 8.500 0 1 1-8.500 8.500"/></svg><svg class="ck" viewBox="0 0 20 20"><path d="M6 10.200l2.800 2.800 5.400-5.600"/></svg></button>
+    </div>
+  </div>
+  <div class="layer push" id="reserve">
+    <header class="nav"><button type="button" class="a-back tap" id="rsBack" aria-label="返回"><svg viewBox="0 0 24 24"><use href="#g-back"/></svg></button><span id="rsTitle">预约</span></header>
+    <div class="scroll r-scroll" id="rsScroll"><div id="rsBody"></div></div>
+    <div class="a-bar r-bar" id="rsBar">
+      <div class="r-pick"><small id="rsDay"></small><b id="rsTime"></b></div>
+      <button type="button" class="btn big act tap" id="rsOk"><span class="lb"></span><svg class="sp" viewBox="0 0 22 22" fill="none" stroke="#fff" stroke-linecap="round"><path d="M11 2.500a8.500 8.500 0 1 1-8.500 8.500"/></svg><svg class="ck" viewBox="0 0 20 20"><path d="M6 10.200l2.800 2.800 5.400-5.600"/></svg></button>
     </div>
   </div>
 </div>
@@ -467,24 +603,27 @@ svg { display: block; }
   const snap = (e, fn) => { e.classList.add('snap'); fn(); reflow(e); e.classList.remove('snap'); };
   const replay = (e, cls) => { e.classList.remove(cls); reflow(e); e.classList.add(cls); };
 
-  const app = $('#app'), home = $('#home'), apply = $('#apply');
-  const homeScroll = $('#homeScroll'), homeBody = $('#homeBody'), navHello = $('#navHello'), tab = $('#tab');
+  const app = $('#app'), home = $('#home'), apply = $('#apply'), reserve = $('#reserve');
+  const homeScroll = $('#homeScroll'), homeBody = $('#homeBody'), msgBody = $('#msgBody'), meBody = $('#meBody'), navHello = $('#navHello'), tab = $('#tab');
+  const rsBody = $('#rsBody'), rsBar = $('#rsBar'), rsOk = $('#rsOk');
   const apScroll = $('#apScroll'), apBody = $('#apBody'), apBar = $('#apBar'), apPrev = $('#apPrev'), apNext = $('#apNext'), apNextLb = $('#apNextLb'), apCount = $('#apCount');
   const segs = $$('#segs i');
 
   const blank = () => Object.assign(RDC.emptyUser(), { dir: null });
-  const S = { view: '', kind: '', user: null, progress: 0, form: blank(), step: 0, max: 0, busy: false };
+  // kind：首页那一栏现在画的是报名前还是报名后；from：申请页是从哪一页进来的；read：读到第几条消息
+  const S = { view: '', kind: '', user: null, progress: 0, form: blank(), step: 0, max: 0, busy: false, logged: false, nick: '', slot: null, read: 0, edit: false, from: 'pre' };
 
   // 分组计时器：新的进度变化来了，旧的文字切换作废，已经排好的勾照常画完
-  const T = { text: [], pop: [], submit: [] };
-  const later = (g, t, fn) => { if (FAST || t <= 0) { fn(); return; } T[g].push(setTimeout(fn, t)); };
+  const T = { text: [], pop: [], fade: [], submit: [], intro: [] };
+  let quiet = false; // 在被盖住的页面上直接改到最终样子，不播动效
+  const later = (g, t, fn) => { if (FAST || quiet || t <= 0) { fn(); return; } T[g].push(setTimeout(fn, t)); };
   const clearT = (g) => { T[g].forEach(clearTimeout); T[g] = []; };
 
   function swap(e, html, anim) {
     if (e._h === html) return;
     const first = e._h === undefined;
     e._h = html; e.innerHTML = html;
-    if (anim && !first && !FAST) replay(e, 'swap');
+    if (anim && !first && !FAST && !quiet) replay(e, 'swap');
   }
 
   // 数字滚动到位。spin 为真时每一位多转一圈
@@ -516,17 +655,27 @@ svg { display: block; }
   document.addEventListener('touchstart', () => {}, { passive: true });
 
   /* ================= 首页 ================= */
+  const panes = [homeScroll, $('#msgScroll'), $('#meScroll')];
+  let paneAt = 0;
   function onScroll() {
-    const y = homeScroll.scrollTop;
+    const y = panes[paneAt].scrollTop;
     home.style.setProperty('--k', clamp(y / 44, 0, 1).toFixed(3));
     home.classList.toggle('scrolled', y > 26); // 问候语滑出一半，导航换成毛玻璃，标题换成问候语
     home.style.setProperty('--sy', Math.min(y, 360).toFixed(0));
   }
-  homeScroll.addEventListener('scroll', onScroll, { passive: true });
-  function enter() { if (!STILL) replay(homeBody, 'enter'); }
+  panes.forEach((p, i) => p.addEventListener('scroll', () => { if (i === paneAt) onScroll(); }, { passive: true }));
+  function enter(box) { if (!STILL) replay(box || homeBody, 'enter'); }
+  // 底部导航的三栏：换栏时新的一栏顺着方向滑进来
+  function showPane(i, instant) {
+    const from = paneAt;
+    paneAt = i;
+    panes.forEach((p, j) => p.classList.toggle('on', j === i));
+    if (i !== from && !instant && !FAST) { panes[i].style.setProperty('--from', (i > from ? 28 : -28) + 'px'); replay(panes[i], 'slide'); }
+    onScroll();
+  }
 
   let io = null;
-  function renderPre() {
+  function renderPre(opt) {
     S.kind = 'pre';
     navHello.textContent = '你好，新同学';
     const slogan = 'You build it, You run it';
@@ -558,7 +707,35 @@ svg { display: block; }
       }), { root: homeScroll, rootMargin: '0px 0px -84px 0px', threshold: .3 });
       io.observe(year.parentNode); io.observe(slo);
     }
-    enter();
+    if (opt && opt.intro) playIntro(); else enter();
+  }
+
+  // 开场：标志在屏幕中间出现，落到导航栏的位置，工作台的卡片跟着浮现
+  let introEl = null;
+  function endIntro() {
+    clearT('intro');
+    if (introEl) { introEl.remove(); introEl = null; }
+    home.classList.remove('intro', 'intro-t');
+  }
+  function playIntro() {
+    if (FAST) { enter(); return; }
+    const box = introEl = el('div', 'splash');
+    box.innerHTML = '<i class="splash-bg"></i><i class="mark"></i>';
+    app.appendChild(box);
+    home.classList.add('intro', 'intro-t');
+    const m = $('.mark', box), to = $('.nav .mark', home).getBoundingClientRect();
+    m.style.left = to.left + 'px'; m.style.top = to.top + 'px';
+    const mid = `translate(${app.clientWidth / 2 - to.left - to.width / 2}px,${app.clientHeight * .42 - to.top - to.height / 2}px)`;
+    m.animate([
+      { transform: `${mid} scale(1.3)`, opacity: 0, easing: 'cubic-bezier(.34,1.56,.64,1)' },
+      { transform: `${mid} scale(3)`, opacity: 1, offset: .3, easing: 'linear' },
+      { transform: `${mid} scale(3)`, opacity: 1, offset: .5, easing: 'cubic-bezier(.5,0,.2,1)' },
+      { transform: 'none', opacity: 1 }
+    ], { duration: 1200, fill: 'forwards' });
+    $('.splash-bg', box).animate([{ opacity: 1 }, { opacity: 1, offset: .48 }, { opacity: 0, offset: .82 }, { opacity: 0 }], { duration: 1200, fill: 'forwards' });
+    later('intro', 580, () => enter());
+    later('intro', 900, () => home.classList.remove('intro-t'));
+    later('intro', 1200, endIntro);
   }
 
   /* ---------- 报名后首页 ---------- */
@@ -576,14 +753,33 @@ svg { display: block; }
     if (st.state === 'reserved') return '<span class="tag">已预约</span><button type="button" class="btn s g tap" data-act="reserve">改时间</button>';
     return '<span class="tag o">待预约</span><button type="button" class="btn s tap" data-act="reserve">去预约</button>';
   }
+  // 已预约的场次：用自己选的那一场；没选过就当作第一天第一场
+  const slotText = () => {
+    if (RDC.stageOf(S.progress).state !== 'reserved') return '';
+    if (!S.slot) S.slot = { date: RDC.sample.days[0].date, time: RDC.sample.days[0].slots[0].time };
+    return S.slot.date + ' ' + S.slot.time.split('–')[0];
+  };
+  // 各进度下消息展开后的补充说明
+  const BOOKED = '场次显示在首页的审批流程里。时间有变化，可以点“改时间”换到别的场次。';
+  const DETAILS = ['',
+    '我们已经收到你的入组申请。回到首页，在审批流程里点“去预约”，选一个面试场次。', BOOKED, '感谢你来参加面试，欢迎继续关注 RDC。',
+    '回到首页，在审批流程里点“去预约”，选一个一轮考核场次。', BOOKED, '感谢你的参与，欢迎继续关注 RDC。',
+    '二轮考核是最后一关。回到首页点“去预约”，选一个场次。', BOOKED, '感谢你一路走到这里，欢迎继续关注 RDC。',
+    '你的入组申请已经审批通过，欢迎加入 RDC。'];
   function extraHTML(s, st, p) {
-    if (s === 'cur' && st.state === 'reserved') return `<p class="slot">${ico('g-clock')}${RDC.sample.slot}</p>`;
-    if (s === 'failed') return `<p>${RDC.details[p]}</p>`;
+    if (s === 'cur' && st.state === 'reserved') return `<p class="slot">${ico('g-clock')}${slotText()}</p>`;
+    if (s === 'failed') return `<p>${DETAILS[p]}</p>`;
     return '';
   }
+  const kvHTML = (u) => `<dl class="kv">
+    <div><dt>姓名</dt><dd>${esc(u.name)}</dd></div><div><dt>性别</dt><dd>${u.sex ? '女' : '男'}</dd></div>
+    <div><dt>学号</dt><dd>${esc(u.sid)}</dd></div><div><dt>手机号</dt><dd>${esc(u.phone)}</dd></div>
+    <div><dt>学院</dt><dd>${esc(RDC.academies[u.academy])}</dd></div><div><dt>班级</dt><dd>${esc(u.klass)}</dd></div>
+    <div class="blk"><dt>自我介绍</dt><dd>${esc(u.intro)}</dd></div></dl>`;
 
   let R = null; // 报名后首页里要反复更新的元素
-  function renderPost(hold) {
+  function renderPost(opt) {
+    opt = opt || {};
     S.kind = 'post';
     const u = S.user, d = D[u.dir];
     navHello.textContent = `你好，${u.name}`;
@@ -593,27 +789,24 @@ svg { display: block; }
         <div class="top"><span class="tile ${d.id}">${ico('i-' + d.id)}<span class="badge">${CK}</span></span><div><b id="sumT"></b><span id="sumS"></span></div><span id="sumTag"></span></div>
         <div class="bar"><i id="sumBar"></i></div>
         <div class="app-ft"><small>已完成 <span id="sumN"></span> / 4</small>${ico('g-down')}</div>
-        <div class="app-more"><div><dl class="kv">
-          <div><dt>姓名</dt><dd>${esc(u.name)}</dd></div><div><dt>性别</dt><dd>${u.sex ? '女' : '男'}</dd></div>
-          <div><dt>学号</dt><dd>${esc(u.sid)}</dd></div><div><dt>手机号</dt><dd>${esc(u.phone)}</dd></div>
-          <div><dt>学院</dt><dd>${esc(RDC.academies[u.academy])}</dd></div><div><dt>班级</dt><dd>${esc(u.klass)}</dd></div>
-          <div class="blk"><dt>自我介绍</dt><dd>${esc(u.intro)}</dd></div>
-        </dl></div></div>
+        <div class="app-more"><div><div class="more-in">${kvHTML(u)}<div class="kv-ft"><button type="button" class="btn s g tap" data-act="edit">修改</button></div></div></div></div>
       </div>
       <div class="h rise" style="--i:2">审批流程</div>
       <div class="card flow rise" style="--i:2" id="flow">${NODES.map((name, i) => `
         <div class="nd" data-s="off"><i class="dot"><span class="halo"></span><span class="base"></span><span class="fill"></span><span class="core"></span><span class="dash"></span>${CK}</i>${i < 4 ? '<i class="ln"><b></b></i>' : ''}
           <div class="n-main"><b class="n-name">${name}</b><div class="n-right"></div></div>
           <div class="n-extra"><div></div></div></div>`).join('')}</div>
-      <div class="card msg rise" style="--i:3"><div class="av">R</div><div><b>RDC 招新组<small>刚刚</small></b><p id="msgP"></p></div></div>`;
-    R = { sum: $('#sum'), bar: $('#sumBar'), count: $('#sumN'), rows: $$('#flow .nd'), until: 0 };
+      <div class="card msg rise tap" style="--i:3" data-act="msg" role="button"><div class="av">R</div><div><b>RDC 招新组<small>刚刚</small></b><p id="msgP"></p></div>${ico('g-down')}</div>`;
+    R = { sum: $('#sum'), bar: $('#sumBar'), count: $('#sumN'), rows: $$('#flow .nd'), until: 0, shown: 0 };
     odo(R.count, 0);
     homeScroll.scrollTop = 0; onScroll();
     if (io) io.disconnect();
     reflow(homeBody);
-    if (hold) { texts('reserve', false); swap($('#msgP'), RDC.messages[S.progress], false); return; }
+    if (opt.hold) { texts('reserve', false); swap($('#msgP'), RDC.messages[S.progress], false); return; }
+    if (opt.open) snap(homeBody, () => { R.sum.classList.add('open'); R.sum.setAttribute('aria-expanded', 'true'); });
+    if (opt.quiet) { paintPost(0, S.progress, { first: true, quiet: true }); return; }
     enter();
-    paintPost(0, S.progress, 360, true);
+    paintPost(0, S.progress, { base: 360, first: true });
   }
   function texts(state, anim) {
     const d = D[S.user.dir];
@@ -623,49 +816,66 @@ svg { display: block; }
     swap($('#sumTag'), `<span class="tag ${TAGS[state][1]}">${TAGS[state][0]}</span>`, anim);
     R.sum.dataset.state = state;
   }
-  function pop(row) { if (row.isConnected) replay($('.dot', row), 'pop'); }
+  function pop(row, blue) { if (!row.isConnected) return; const d = $('.dot', row); d.classList.toggle('b', !!blue); replay(d, 'pop'); }
+  // 轮到这一行时才换字，没轮到之前旧的字留着
+  function fade(e, html, delay, fast) {
+    if (e._h === html && !e._wait) return;
+    e._h = html;
+    const put = () => {
+      e._wait = false; e.innerHTML = html;
+      if (!fast) { e.style.animation = 'none'; reflow(e); e.style.animation = 'fadeIn 280ms ease backwards'; }
+    };
+    if (fast || delay <= 0) put(); else { e._wait = true; later('fade', delay, put); }
+  }
 
   // 把审批流从 prev 推进（或退回）到 p：新完成的节点一个接一个打勾，连线向下长，再点亮当前节点
-  function paintPost(prev, p, base, first) {
+  // o.base 先等多久；o.first 刚画出来，文字不用切换；o.quiet 页面被盖着，直接到位
+  function paintPost(prev, p, o) {
+    o = o || {};
+    if (o.quiet) { quiet = true; homeBody.classList.add('snap'); }
+    const fast = FAST || quiet;
+    clearT('fade');
     const a = modelOf(prev), b = modelOf(p), now = performance.now(), GAP = 260;
-    base = FAST ? 0 : Math.max(base || 0, R.until - now);
+    const base = fast ? 0 : Math.max(o.base || 0, R.until - now);
     let k = 0;
     R.rows.forEach((row, i) => {
       const was = a.nodes[i], cur = b.nodes[i];
+      const x = $('.n-extra > div', row), ex = extraHTML(cur, b.st, p);
       let d = 0;
       if (cur !== was) {
         d = base + k * GAP;
-        if (cur === 'done') { k++; later('pop', d + 150, () => pop(row)); }
+        if (cur === 'done') { k++; if (!quiet) later('pop', d + 150, () => pop(row)); }
+      } else if (cur === 'cur' && (a.st.state !== b.st.state || (ex && x._h && x._h !== ex))) {
+        // 还是这一关，但约上了或换了场次：节点闪一圈蓝光
+        d = base;
+        if (!fast) later('pop', d + 150, () => pop(row, true));
       }
-      row.style.setProperty('--d', (FAST ? 0 : d) + 'ms');
+      row.style.setProperty('--d', (fast ? 0 : d) + 'ms');
       row.dataset.s = cur;
-      const r = $('.n-right', row), html = rightHTML(i, cur, b.st);
-      if (r._h !== html) {
-        r._h = html; r.innerHTML = html;
-        if (!FAST) { r.style.animation = 'none'; reflow(r); r.style.animation = `fadeIn 280ms ease ${Math.round(d + 80)}ms backwards`; }
-      }
-      const ex = extraHTML(cur, b.st, p);
-      if (ex) $('.n-extra > div', row).innerHTML = ex;
+      fade($('.n-right', row), rightHTML(i, cur, b.st), d + 80, fast);
+      if (ex) fade(x, ex, d + 80, fast);
       row.classList.toggle('ext', !!ex);
     });
     const end = base + k * GAP;
     R.until = now + end;
-    R.bar.style.transitionDelay = (FAST ? 0 : base) + 'ms';
-    R.bar.style.transitionDuration = (FAST ? 0 : Math.max(700, k * GAP + 300)) + 'ms';
+    R.shown = p;
+    R.bar.style.transitionDelay = (fast ? 0 : base) + 'ms';
+    R.bar.style.transitionDuration = (fast ? 0 : Math.max(700, k * GAP + 300)) + 'ms';
     R.bar.style.width = b.done * 25 + '%';
     clearT('text');
     later('text', base + 80, () => odo(R.count, b.done));
     const state = b.st.state, party = state === 'done' && a.st.state !== 'done';
-    if (first) { texts(party ? 'reserve' : state, false); swap($('#msgP'), RDC.messages[p], false); }
+    if (o.first) { texts(party ? 'reserve' : state, false); swap($('#msgP'), RDC.messages[p], false); }
     later('text', end + (k ? 160 : 0), () => {
       texts(state, true);
       swap($('#msgP'), RDC.messages[p], true);
       if (party) later('text', 200, celebrate);
     });
+    if (o.quiet) { reflow(homeBody); homeBody.classList.remove('snap'); quiet = false; }
   }
   // 录取：摘要卡上方落下一小把彩色纸屑
   function celebrate() {
-    if (FAST || !R.sum.isConnected) return;
+    if (FAST || quiet || !R.sum.isConnected) return;
     const box = el('div', 'confetti'), W = R.sum.clientWidth, colors = ['#2F6BFF', '#10B3A3', '#7B61FF', '#2EBD6B', '#FF8A34', '#FFB020'];
     R.sum.appendChild(box);
     for (let i = 0; i < 22; i++) {
@@ -685,24 +895,20 @@ svg { display: block; }
     const t = e.target.closest('[data-act]');
     if (!t) return;
     const act = t.dataset.act;
-    if (act === 'start') go('apply');
+    if (act === 'start') startApply();
     else if (act === 'dir') openPanel(Number(t.dataset.i));
-    else if (act === 'reserve') RDCUI.toast('预约页还没做');
+    else if (act === 'reserve') go('reserve');
+    else if (act === 'edit') startEdit();
+    else if (act === 'msg') go('msg');
     else if (act === 'more') t.setAttribute('aria-expanded', t.classList.toggle('open'));
   });
 
-  let tabT = 0;
   tab.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const btns = $$('button', tab), i = btns.indexOf(b);
-    if (i === 0) { homeScroll.scrollTo({ top: 0, behavior: FAST ? 'auto' : 'smooth' }); return; }
-    // 指示滑过去，说一声还没做，再滑回首页
-    const at = (n) => { tab.style.setProperty('--at', n); btns.forEach((x, j) => x.classList.toggle('on', j === n)); };
-    at(i);
-    RDCUI.toast('这一页还没做');
-    clearTimeout(tabT);
-    tabT = setTimeout(() => at(0), 900);
+    const v = b.dataset.tab === 'home' ? (S.user ? 'post' : 'pre') : b.dataset.tab;
+    if (v === S.view) panes[paneAt].scrollTo({ top: 0, behavior: FAST ? 'auto' : 'smooth' });
+    else go(v);
   });
 
   /* ================= 方向详情面板 ================= */
@@ -790,7 +996,7 @@ svg { display: block; }
       if (e.target === mask) { closePanel(); return; }
       const dot = e.target.closest('.dp-dots button');
       if (dot) p.set(Number(dot.dataset.i), true);
-      else if (e.target.closest('.dp-apply')) { const i = p.idx; closePanel(true); S.form.dir = i; if (S.step === 0) { S.step = 1; S.max = Math.max(S.max, 1); } go('apply'); }
+      else if (e.target.closest('.dp-apply')) { const i = p.idx; closePanel(true); startApply(i); }
     });
   }
   function closePanel(quiet) {
@@ -843,10 +1049,11 @@ svg { display: block; }
       field('intro', '', `<div class="inp"><textarea id="f-intro" maxlength="300" placeholder="说说你自己，为什么想来 RDC">${esc(f.intro)}</textarea><span class="cnt"></span></div>`)
     ];
     apBody.innerHTML = `<div class="groups" id="groups">
-      <div class="pv-head"><div><button type="button" class="pv-top" data-goto="0"><span id="pvTile"></span><span><b>入组申请</b><span id="pvDir"></span></span><span class="tag o">待提交</span></button></div></div>
+      <div class="pv-head"><div><button type="button" class="pv-top" data-goto="0"><span id="pvTile"></span><span><b>入组申请</b><span id="pvDir"></span></span><span class="tag o">${S.edit ? '修改中' : '待提交'}</span></button></div></div>
       ${GROUPS.map((t, i) => `<section class="grp todo" data-g="${i}">
         <button type="button" class="g-head" data-goto="${i}"><i class="g-no"><em>${i + 1}</em>${CK}</i><b class="g-title">${t}</b><span class="g-sum"></span></button>
         <div class="g-body"><div class="g-in"><div class="g-pad">${bodies[i]}</div></div></div></section>`).join('')}</div>`;
+    $('#apTitle').textContent = S.edit ? '修改申请' : '入组申请';
     apNext.classList.remove('loading', 'ok');
     apScroll.scrollTop = 0;
     paintFields();
@@ -883,8 +1090,8 @@ svg { display: block; }
       segs[i].className = st === 'done' ? 'on' : st === 'cur' ? 'cur' : '';
     });
     apCount.textContent = merged ? '预览' : `${S.step + 1} / 5`;
-    apPrev.classList.toggle('hide', S.step === 0);
-    swap(apNextLb, merged ? '提交申请' : '下一步', anim);
+    apPrev.classList.toggle('hide', S.step === 0 || (S.edit && merged)); // 修改时预览页只留“保存修改”
+    swap(apNextLb, merged ? (S.edit ? '保存修改' : '提交申请') : '下一步', anim);
     if (f.dir !== null && f.dir !== undefined) { swap($('#pvTile'), tile(D[f.dir]), false); $('#pvDir').textContent = D[f.dir].full; }
     if (anim) setTimeout(() => {
       const cur = $('.grp.cur', apBody);
@@ -909,7 +1116,11 @@ svg { display: block; }
   }
   apNext.addEventListener('click', next);
   apPrev.addEventListener('click', () => { if (!S.busy && S.step > 0) { S.step--; syncApply(true); } });
-  $('#apBack').addEventListener('click', () => { if (!S.busy) go('pre', true); });
+  $('#apBack').addEventListener('click', () => {
+    if (S.busy) return;
+    if (S.edit) { S.form = blank(); S.step = 0; S.max = 0; } // 改到一半不保存，直接丢掉
+    go(S.from, { keep: true });
+  });
   apBody.addEventListener('click', (e) => {
     if (S.busy) return;
     const f = S.form, t = e.target;
@@ -947,6 +1158,15 @@ svg { display: block; }
   function submit() {
     const bad = [0, 1, 2, 3, 4].find((i) => !gOk(i));
     if (bad !== undefined) { S.step = bad; syncApply(true); return; }
+    if (S.edit) {
+      const u = Object.assign({}, S.form);
+      u.name = u.name.trim(); u.intro = u.intro.trim();
+      S.user = u; S.form = blank(); S.step = 0; S.max = 0;
+      if (R) R.stale = true;
+      go(S.from, { quiet: true });
+      RDCUI.toast('已保存');
+      return;
+    }
     S.busy = true;
     apPrev.classList.add('hide');
     apNext.classList.add('loading');
@@ -956,14 +1176,16 @@ svg { display: block; }
   function handOver() {
     const u = Object.assign({}, S.form);
     u.name = u.name.trim(); u.intro = u.intro.trim();
-    S.user = u; S.progress = 1; S.form = blank(); S.step = 0; S.max = 0;
+    S.user = u; S.progress = 1; S.read = 0; S.slot = null; S.form = blank(); S.step = 0; S.max = 0; S.from = 'pre';
+    if (!S.nick) S.nick = u.name;
     snap(home, () => home.classList.remove('back'));
-    renderPost(true);
+    showPane(0, true);
+    renderPost({ hold: true });
     const done = () => {
       snap(apply, () => apply.classList.remove('on', 'leaving'));
       S.busy = false; S.view = 'post';
-      paintPost(0, 1, 0, true);
-      tell();
+      paintPost(0, 1, { first: true });
+      syncTab(); tell();
     };
     if (FAST) { done(); return; }
     const card = $('#groups'), from = card.getBoundingClientRect(), to = $('.dot', R.rows[0]).getBoundingClientRect();
@@ -978,49 +1200,236 @@ svg { display: block; }
     ], { duration: 760, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' }).finished.then(() => { if (S.busy) done(); });
   }
 
+  /* ================= 登录、开始申请、修改申请 ================= */
+  function loginThen(cb, label) {
+    if (S.logged) { cb(); return; }
+    const mask = el('div', 'sheet-mask');
+    mask.innerHTML = `<div class="sheet login"><div class="sheet-title">先用微信登录</div>
+      <div class="lg-row"><button type="button" class="ava blank" aria-label="选择头像"></button><div class="inp"><input maxlength="16" autocomplete="off" placeholder="昵称"></div></div>
+      <button type="button" class="btn big tap" disabled>${label}</button></div>`;
+    document.body.appendChild(mask);
+    reflow(mask);
+    mask.classList.add('show');
+    const ava = $('.ava', mask), nick = $('input', mask), okb = $('.btn', mask);
+    let has = false;
+    const close = () => { mask.classList.remove('show'); setTimeout(() => mask.remove(), 240); };
+    const check = () => { okb.disabled = !(has && nick.value.trim()); };
+    ava.onclick = () => { has = true; ava.classList.remove('blank'); replay(ava, 'pop'); check(); };
+    nick.oninput = check;
+    okb.onclick = () => { S.logged = true; S.nick = nick.value.trim(); close(); cb(); };
+    mask.addEventListener('click', (e) => { if (e.target === mask) close(); });
+  }
+  // 填到一半退出去再回来，内容还在；带着方向进来就从第 2 步开始
+  const startApply = (dir) => loginThen(() => {
+    S.edit = false; S.from = S.view === 'me' ? 'me' : 'pre';
+    if (dir !== undefined) { S.form.dir = dir; if (S.step === 0) { S.step = 1; S.max = Math.max(S.max, 1); } }
+    go('apply');
+  }, '登录并开始申请');
+  // 修改：内容预填，直接停在预览，点哪行改哪行
+  const startEdit = () => { S.edit = true; S.from = S.view; S.form = Object.assign({}, S.user); S.step = 5; S.max = 5; go('apply'); };
+
+  /* ================= 预约 ================= */
+  const ART = {
+    inbox: '<svg viewBox="0 0 120 90" aria-hidden="true"><g class="fl"><rect x="30" y="10" width="60" height="44" rx="8" fill="#D6E2FF"/><rect x="40" y="21" width="30" height="6" rx="3" fill="#fff" opacity=".9"/><rect x="40" y="33" width="40" height="6" rx="3" fill="#fff" opacity=".6"/></g><path d="M12 46h26c2 0 3.300 1 4 3 2 5 8 9 18 9s16-4 18-9c.700-2 2-3 4-3h26v24a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8z" fill="#A9C1FF"/><circle cx="99" cy="18" r="6" fill="#FFB020"/></svg>',
+    cal: '<svg viewBox="0 0 120 90" aria-hidden="true"><rect x="24" y="14" width="72" height="64" rx="10" fill="#D6E2FF"/><path d="M24 24a10 10 0 0 1 10-10h52a10 10 0 0 1 10 10v8H24z" fill="#A9C1FF"/><rect x="40" y="8" width="6" height="14" rx="3" fill="#2F6BFF"/><rect x="74" y="8" width="6" height="14" rx="3" fill="#2F6BFF"/><g fill="#fff"><circle cx="42" cy="47" r="4" opacity=".9"/><circle cx="60" cy="47" r="4" opacity=".9"/><circle cx="78" cy="47" r="4" opacity=".9"/><circle cx="42" cy="63" r="4" opacity=".6"/><circle cx="60" cy="63" r="4" opacity=".6"/></g><circle cx="96" cy="72" r="12" fill="#F5F6F8"/><circle cx="96" cy="72" r="8.500" fill="#C5C9D1"/><rect x="91" y="70.500" width="10" height="3" rx="1.500" fill="#fff"/></svg>'
+  };
+  let RS = null; // 预约页当前的选择
+  const sameSlot = (a, b) => !!a && !!b && a.date === b.date && a.time === b.time;
+  const dayPart = (d) => d.date.match(/(\d+) 月 (\d+) 日/);
+  function renderReserve() {
+    const st = RDC.stageOf(S.progress), open = st.state === 'reserve' || st.state === 'reserved', days = RDC.sample.days;
+    const mine = slotText() ? S.slot : null;
+    $('#rsTitle').textContent = open ? '预约' + RDC.stages[Math.min(st.step, 3)] : '预约';
+    rsBar.classList.remove('show');
+    rsOk.classList.remove('loading', 'ok');
+    $('#rsScroll').scrollTop = 0;
+    RS = null;
+    if (!open) { rsBody.innerHTML = `<div class="empty rise" style="--i:0">${ART.cal}<b>当前没有开放预约</b></div>`; enter(rsBody); return; }
+    RS = { days, mine, pick: null, day: mine ? Math.max(0, days.findIndex((d) => d.date === mine.date)) : 0 };
+    rsBody.innerHTML = `<div class="card days rise" style="--i:0"><b class="days-h">${dayPart(days[0])[1]} 月</b>
+      <div class="days-row" id="rsDays"><i class="days-ind"></i>${days.map((d, i) => `<button type="button" data-day="${i}" aria-label="${d.date} ${d.week}"><small>${d.week}</small><b>${dayPart(d)[2]}</b>${mine && mine.date === d.date ? '<i class="mine-dot"></i>' : ''}</button>`).join('')}</div></div>
+      <div id="rsSlots" class="rise" style="--i:1"></div>`;
+    $('.lb', rsOk).textContent = mine ? '改到这一场' : '确认预约';
+    snap(rsBody, paintDays);
+    drawSlots(0);
+    enter(rsBody);
+  }
+  function paintDays() {
+    const row = $('#rsDays');
+    row.style.setProperty('--di', RS.day);
+    $$('button', row).forEach((b, i) => b.classList.toggle('on', i === RS.day));
+  }
+  // dir：换日期时时段顺着方向错位淡入
+  function drawSlots(dir) {
+    const d = RS.days[RS.day], box = $('#rsSlots');
+    let n = 0;
+    const cell = (x) => {
+      const me = sameSlot(RS.mine, { date: d.date, time: x.time }), can = x.remain > 0 || me;
+      return `<button type="button" class="rslot${can ? ' tap' : ' full'}${!me && x.remain > 0 && x.remain <= 2 ? ' few' : ''}${me ? ' mine' : ''}${sameSlot(RS.pick, { date: d.date, time: x.time }) ? ' on' : ''}" data-time="${x.time}" style="--i:${n++}"${can ? '' : ' disabled'}><b>${x.time}</b><small>${me ? '我的场次' : x.remain > 0 ? `剩余 ${x.remain} 位` : '已约满'}</small><i class="pk">${CK}</i></button>`;
+    };
+    const late = (x) => parseInt(x.time, 10) >= 18;
+    box.innerHTML = [['下午', d.slots.filter((x) => !late(x))], ['晚上', d.slots.filter(late)]].filter((g) => g[1].length)
+      .map(([name, list]) => `<div class="r-h" style="--i:${n}">${name}</div><div class="slots">${list.map(cell).join('')}</div>`).join('');
+    if (dir && !FAST) { box.style.setProperty('--sx', dir * 14 + 'px'); replay(box, 'in'); }
+  }
+  rsBody.addEventListener('click', (e) => {
+    if (S.busy || !RS) return;
+    const day = e.target.closest('[data-day]'), slot = e.target.closest('.rslot');
+    if (day) {
+      const i = Number(day.dataset.day);
+      if (i === RS.day) return;
+      const dir = i > RS.day ? 1 : -1;
+      RS.day = i; paintDays(); drawSlots(dir);
+      return;
+    }
+    if (!slot || slot.disabled) return;
+    const d = RS.days[RS.day], s = { date: d.date, week: d.week, time: slot.dataset.time };
+    RS.pick = sameSlot(RS.mine, s) ? null : s; // 点回自己原来那一场，就是不改了
+    $$('.rslot', rsBody).forEach((b) => b.classList.toggle('on', !!RS.pick && b.dataset.time === RS.pick.time));
+    if (RS.pick) { swap($('#rsDay'), `${s.date} ${s.week}`, true); swap($('#rsTime'), s.time, true); }
+    rsBar.classList.toggle('show', !!RS.pick);
+  });
+  // 确认：按钮转圈 → 对勾 → 推回首页，审批流程里这一关变成已预约
+  rsOk.addEventListener('click', () => {
+    if (S.busy || !RS || !RS.pick) return;
+    const pick = { date: RS.pick.date, time: RS.pick.time };
+    if (RS.mine) {
+      S.slot = pick;
+      go('post', { keep: true });
+      RDCUI.toast('已改到 ' + pick.date + ' ' + pick.time.split('–')[0]);
+      return;
+    }
+    S.busy = true;
+    rsOk.classList.add('loading');
+    later('submit', 700, () => rsOk.classList.add('ok'));
+    later('submit', 1180, () => { S.slot = pick; S.progress += 1; S.read = S.progress - 1; go('post', { keep: true }); });
+  });
+  $('#rsBack').addEventListener('click', () => { if (!S.busy) go('post', { keep: true }); });
+
+  /* ================= 消息 ================= */
+  const stageTag = (k) => k === 1 ? ['报名', ''] : k <= 4 ? ['面试', 'p'] : k <= 7 ? ['一轮考核', 't'] : ['二轮考核', 'o'];
+  function renderMsg() {
+    const u = S.user, ks = [];
+    // 未通过的那条只在它是最新一条时出现
+    if (u) for (let k = S.progress; k >= 1; k--) if (k % 3 !== 0 || k === S.progress) ks.push(k);
+    msgBody.innerHTML = `<div class="hello rise" style="--i:0"><b>消息</b><span id="msgSub"></span></div>` + (ks.length
+      ? `<div class="card notes rise" style="--i:1">${ks.map((k, j) => `<div class="note" data-k="${k}" style="--j:${j}">
+          <button type="button" class="note-h" aria-expanded="false"><i class="ndot"></i><span class="note-m"><span class="tag ${stageTag(k)[1]}">${stageTag(k)[0]}</span><small>10 月 ${2 + k} 日</small></span>${ico('g-down')}<span class="note-s"><span>${RDC.messages[k]}</span></span></button>
+          <div class="note-b"><div><div class="note-t"><p>亲爱的${esc(u.name)}同学：</p><p>${RDC.messages[k]}${DETAILS[k]}</p><p class="from">RDC 招新组</p></div></div></div></div>`).join('')}</div>`
+      : `<div class="empty rise" style="--i:1">${ART.inbox}<b>还没有消息</b></div>`);
+    panes[1].scrollTop = 0;
+    paintUnread(false);
+    enter(msgBody);
+  }
+  function paintUnread(anim) {
+    const notes = $$('.note', msgBody);
+    let n = 0;
+    notes.forEach((x) => { const un = Number(x.dataset.k) > S.read; x.classList.toggle('unread', un); if (un) n++; });
+    swap($('#msgSub'), notes.length ? (n ? `${n} 条未读` : '全部已读') : '', anim);
+  }
+  msgBody.addEventListener('click', (e) => {
+    const h = e.target.closest('.note-h');
+    if (!h) return;
+    const note = h.parentNode, k = Number(note.dataset.k);
+    h.setAttribute('aria-expanded', note.classList.toggle('open'));
+    if (k > S.read) { S.read = k; paintUnread(true); syncTab(); } // 展开即已读
+  });
+
+  /* ================= 我的 ================= */
+  function renderMe() {
+    const u = S.user, st = RDC.stageOf(S.progress), nick = S.nick || '微信用户';
+    const state = !u ? null : st.state === 'done' ? ['已录取', 'g']
+      : [RDC.stages[Math.min(st.step, 3)] + ' · ' + { reserve: '待预约', reserved: '已预约', failed: '未通过' }[st.state], { reserve: 'o', reserved: '', failed: 'n' }[st.state]];
+    meBody.innerHTML = (S.logged
+      ? `<div class="me-head rise" style="--i:0"><i class="ava">${esc(Array.from(nick)[0])}</i><div><b>${esc(nick)}</b>${u ? `<p><span class="tag">${D[u.dir].full}</span><span class="tag ${state[1]}">${state[0]}</span></p>` : ''}</div></div>`
+      : `<button type="button" class="me-head rise tap" style="--i:0" data-act="login"><i class="ava blank"></i><div><b>未登录</b></div>${ico('g-down')}</button>`)
+      + (u ? `<div class="card info rise" style="--i:1"><div class="info-h">我的申请<button type="button" class="link" data-act="edit">修改</button></div>${kvHTML(u)}</div>`
+        : `<div class="card none rise" style="--i:1"><b>还没有提交申请</b><button type="button" class="btn tap" data-act="start">提交入组申请${ico('g-arrow')}</button></div>`)
+      + `<div class="card links rise" style="--i:2">
+        <button type="button" data-act="contact"><i class="ic">${ico('g-chat')}</i>联系我们${ico('g-down').replace('<svg', '<svg class="go"')}</button>
+        <button type="button" data-act="share"><i class="ic">${ico('g-share')}</i>分享给同学${ico('g-down').replace('<svg', '<svg class="go"')}</button></div>`;
+    panes[2].scrollTop = 0;
+    enter(meBody);
+  }
+  meBody.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const act = t.dataset.act;
+    if (act === 'login') loginThen(() => go('me'), '登录');
+    else if (act === 'edit') startEdit();
+    else if (act === 'start') startApply();
+    else if (act === 'contact') RDCUI.toast('这里会打开微信客服会话');
+    else if (act === 'share') RDCUI.toast('这里会调起微信分享');
+  });
+
   /* ================= 画面切换 ================= */
-  const sampleUser = () => { S.user = Object.assign({}, RDC.sample.user); S.progress = RDC.sample.progress; };
+  const VIEWS = ['pre', 'post', 'apply', 'reserve', 'msg', 'me'];
+  const sampleUser = () => { S.user = Object.assign({}, RDC.sample.user); S.logged = true; S.nick = S.user.name; S.progress = RDC.sample.progress; S.read = S.progress - 1; S.slot = null; };
+  const reset = () => { clearT('text'); clearT('pop'); clearT('fade'); S.user = null; S.progress = 0; S.read = 0; S.slot = null; S.edit = false; S.from = 'pre'; S.form = blank(); S.step = 0; S.max = 0; };
   function tell() { notify(S.view); if (parent !== window) parent.postMessage({ rdcProgress: S.progress }, '*'); }
-  // keep：从申请页返回时，首页保持原样推回来，不重画
-  function go(v, keep) {
-    if (v === 'post' && !S.user) v = 'pre';
+  function syncTab() {
+    const i = S.view === 'msg' ? 1 : S.view === 'me' ? 2 : 0;
+    tab.style.setProperty('--at', i);
+    $$('button', tab).forEach((b, j) => b.classList.toggle('on', j === i));
+    tab.classList.toggle('unread', !!S.user && S.read < S.progress);
+  }
+  // 申请页和预约页是从右边推进来的一层，下面垫着来的那一页。
+  // o.keep：返回时下面那页保持原样（报名后首页只把变了的地方推进过去）；o.quiet：重画但不播动效；o.intro：播开场
+  function go(v, o) {
+    o = o || {};
+    if (!S.user && (v === 'post' || v === 'reserve')) v = 'pre';
     clearT('submit'); S.busy = false;
     closePanel(true);
+    endIntro();
     $$('.sheet-mask').forEach((m) => m.remove());
     apply.classList.remove('leaving');
+    if (v !== 'apply') S.edit = false;
     S.view = v;
-    if (v === 'apply') {
-      if (S.kind !== 'pre') renderPre();
-      renderApply();
-      apply.classList.add('on'); home.classList.add('back');
-    } else {
-      if (v === 'post') { S.progress = clamp(S.progress || 1, 1, 10); renderPost(); }
-      else if (!(keep && S.kind === 'pre')) renderPre();
-      apply.classList.remove('on'); home.classList.remove('back');
-    }
-    tell();
+    const pushed = v === 'apply' || v === 'reserve';
+    const under = v === 'apply' ? S.from : v === 'reserve' ? 'post' : v;
+    const still = pushed || o.keep;
+    if (under === 'pre') { if (!(still && S.kind === 'pre')) renderPre(o); }
+    else if (under === 'post') {
+      // 首页已经画好、内容没过期就不重画：只把这段时间里变了的进度推进过去
+      const alive = S.kind === 'post' && R && R.sum.isConnected, have = alive && !R.stale;
+      if (have && pushed) paintPost(R.shown, S.progress, { quiet: true });
+      else if (have && !o.fresh && !o.quiet) { if (!o.keep) enter(); paintPost(R.shown, S.progress, { base: 340 }); }
+      else renderPost({ quiet: pushed || o.quiet, open: alive && !!o.quiet && R.sum.classList.contains('open') });
+    } else if (!still) (under === 'msg' ? renderMsg : renderMe)();
+    showPane(under === 'msg' ? 1 : under === 'me' ? 2 : 0, still);
+    navHello.textContent = under === 'msg' ? '消息' : under === 'me' ? '我的' : under === 'post' ? `你好，${S.user.name}` : '你好，新同学';
+    if (v === 'apply') renderApply(); else if (v === 'reserve') renderReserve();
+    apply.classList.toggle('on', v === 'apply');
+    reserve.classList.toggle('on', v === 'reserve');
+    home.classList.toggle('back', pushed);
+    syncTab(); tell();
   }
   const notify = RDCUI.connect((v) => {
-    if (!['pre', 'apply', 'post'].includes(v)) return;
-    if (v === 'pre') { S.user = null; S.progress = 0; go('pre'); }
-    else if (v === 'apply') { S.user = null; S.progress = 0; S.form = blank(); S.step = 0; S.max = 0; go('apply'); }
-    else { if (!S.user) sampleUser(); if (S.view !== 'post') go('post'); }
-  }, (n) => {
-    const p = clamp(Math.round(Number(n)) || 1, 1, 10);
+    const t = $('.toast');
+    if (t) t.classList.remove('show');
+    if (v === 'splash') { reset(); S.logged = false; S.nick = ''; go('pre', { intro: true }); return; }
+    if (!VIEWS.includes(v)) return;
+    if (v === 'pre') { reset(); go('pre'); return; }
+    if (v === 'apply') { reset(); S.logged = true; go('apply'); return; }
     if (!S.user) sampleUser();
-    if (S.view === 'post' && S.kind === 'post') {
-      if (p === S.progress) return;
-      const prev = S.progress;
-      S.progress = p;
-      paintPost(prev, p, 0);
-      tell();
-    } else { S.progress = p; go('post'); }
+    go(v, { fresh: true });
+  }, (n) => {
+    const p = clamp(Math.round(Number(n)) || 1, 1, 10), inside = S.view !== 'pre' && S.view !== 'apply';
+    if (S.user && p === S.progress && inside) return; // 同一进度不重播
+    if (!S.user) sampleUser();
+    const prev = S.progress;
+    S.progress = p;
+    if (RDC.stageOf(p).state !== 'reserved') S.slot = null;
+    S.read = p - 1;
+    if (S.view === 'post' && S.kind === 'post') { paintPost(prev, p); syncTab(); tell(); }
+    else go(inside ? S.view : 'post'); // 预约、消息、我的：留在当前页刷新
   });
 
   const first = location.hash.slice(1);
-  if (first === 'post') { sampleUser(); if (qs.has('progress')) S.progress = clamp(Number(qs.get('progress')) || 1, 1, 10); }
+  if (['post', 'reserve', 'msg', 'me'].includes(first)) { sampleUser(); if (qs.has('progress')) { S.progress = clamp(Number(qs.get('progress')) || 1, 1, 10); S.read = S.progress - 1; } }
   if (first === 'apply' && qs.has('step')) { S.form = Object.assign({}, RDC.sample.user); S.step = clamp(Number(qs.get('step')) || 0, 0, 5); S.max = S.step; }
-  go(first === 'apply' || first === 'post' ? first : 'pre');
+  if (first === 'pre' || first === 'apply') S.logged = true;
+  if (VIEWS.includes(first)) go(first); else go('pre', { intro: !STILL });
   reflow(app);
   requestAnimationFrame(() => app.classList.add('ready'));
 })();

@@ -67,7 +67,7 @@ figcaption { color: #9AA0B4; }
     { key: 'light', name: 'B 通行证', full: 'B 浅色版 · 通行证', light: true, more: true },
     { key: 'mag', name: 'C 杂志', full: 'C 杂志特刊版 · 大字排版', light: true },
     { key: 'desk', name: 'D 桌面', full: 'D 复古桌面版 · 老电脑桌面', light: false },
-    { key: 'office', name: 'E 办公', full: 'E 简约办公版 · 工作台', light: true }
+    { key: 'office', name: 'E 办公', full: 'E 简约办公版 · 工作台', light: true, more: true }
   ];
   const stage = document.getElementById('stage');
   const ab = document.getElementById('ab');
@@ -104,7 +104,7 @@ figcaption { color: #9AA0B4; }
   const state = VERSIONS.map(() => 'pre');
 
   const post = (i, msg) => { if (frames[i].src) frames[i].contentWindow.postMessage(msg, '*'); };
-  // 把某一台切到当前画面；不支持的画面（只有 B 版做了预约、消息、我的）就不动
+  // 把某一台切到当前画面；不支持的画面（只有 B、E 两版做了开场、预约、消息、我的）就不动
   function sync(i) {
     const v = VERSIONS[i].more || BASIC.includes(cur) ? cur : null;
     if (!v) return;
