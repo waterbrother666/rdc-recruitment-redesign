@@ -35,7 +35,7 @@ figcaption { color: #9AA0B4; }
 </head>
 <body>
 <header>
-  <div class="seg" id="ab" hidden></div>
+  <div class="seg" id="ab"></div>
   <div class="seg" id="views">
     <button data-v="splash" data-more>开场</button>
     <button data-v="pre" class="on">报名前首页</button>
@@ -63,14 +63,17 @@ figcaption { color: #9AA0B4; }
 <script>
 (function () {
   const VERSIONS = [
-    { key: 'space', name: 'A 太空版 · 星图', src: 'space/index.html', light: false },
-    { key: 'light', name: 'B 浅色版 · 通行证', src: 'light/index.html', light: true, more: true }
+    { key: 'space', name: 'A 太空', full: 'A 太空版 · 星图', light: false },
+    { key: 'light', name: 'B 通行证', full: 'B 浅色版 · 通行证', light: true, more: true },
+    { key: 'mag', name: 'C 杂志', full: 'C 杂志特刊版 · 大字排版', light: true },
+    { key: 'desk', name: 'D 桌面', full: 'D 复古桌面版 · 老电脑桌面', light: false }
   ];
   const stage = document.getElementById('stage');
   const ab = document.getElementById('ab');
   const views = document.getElementById('views');
   const prog = document.getElementById('prog');
-  let single = Math.max(0, VERSIONS.findIndex((v) => v.key === new URLSearchParams(location.search).get('v')));
+  const AFTER = ['post', 'reserve', 'msg', 'me'];
+  const BASIC = ['pre', 'apply', 'post'];
 
   const chrome = `<div class="chrome"><span class="time">9:41</span>
     <svg class="sys" viewBox="0 0 66 12"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="4.5" y="5" width="3" height="7" rx="1"/><rect x="9" y="2.5" width="3" height="9.5" rx="1"/><rect x="13.5" y="0" width="3" height="12" rx="1"/><path d="M29 2.2a8.500 8.500 0 0 1 6 2.500l-1.200 1.300a6.700 6.700 0 0 0-9.600 0L23 4.700a8.500 8.500 0 0 1 6-2.500zm0 3.600a5 5 0 0 1 3.500 1.500l-1.300 1.300a3.100 3.100 0 0 0-4.400 0l-1.300-1.300A5 5 0 0 1 29 5.800zm0 3.400 1.500 1.600L29 12l-1.500-1.200z"/><rect x="41.500" y=".5" width="21" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="43" y="2" width="18" height="8" rx="1.800"/><rect x="63.500" y="4" width="1.500" height="4" rx=".7" opacity=".5"/></svg>
@@ -79,8 +82,8 @@ figcaption { color: #9AA0B4; }
 
   VERSIONS.forEach((v, i) => {
     const fig = document.createElement('figure');
-    fig.dataset.i = i;
-    fig.innerHTML = `${VERSIONS.length > 1 ? `<figcaption>${v.name}</figcaption>` : ''}<div class="slot"><div class="phone${v.light ? ' light' : ''}"><iframe src="${v.src}" title="${v.name}"></iframe>${chrome}</div></div>`;
+    fig.hidden = true;
+    fig.innerHTML = `<figcaption>${v.full}</figcaption><div class="slot"><div class="phone${v.light ? ' light' : ''}"><iframe title="${v.full}"></iframe>${chrome}</div></div>`;
     stage.appendChild(fig);
     const b = document.createElement('button');
     b.textContent = v.name;
@@ -89,52 +92,80 @@ figcaption { color: #9AA0B4; }
   });
   const frames = Array.from(stage.querySelectorAll('iframe'));
   const figs = Array.from(stage.querySelectorAll('figure'));
-  const send = (msg, moreOnly) => frames.forEach((f, i) => { if (!moreOnly || VERSIONS[i].more) f.contentWindow.postMessage(msg, '*'); });
 
+  // 屏幕放得下几台就显示几台；recent 记着最近点过的版本，最新的排最前
+  const want = new URLSearchParams(location.search).get('v');
+  let recent = [2, 3, 1, 0];
+  const first = VERSIONS.findIndex((v) => v.key === want);
+  if (first >= 0) recent = [first].concat(recent.filter((i) => i !== first));
+  let shown = [];
+  let cur = 'pre';
+  const state = VERSIONS.map(() => 'pre');
+
+  const post = (i, msg) => { if (frames[i].src) frames[i].contentWindow.postMessage(msg, '*'); };
+  // 把某一台切到当前画面；不支持的画面（只有 B 版做了预约、消息、我的）就不动
+  function sync(i) {
+    const v = VERSIONS[i].more || BASIC.includes(cur) ? cur : null;
+    if (!v) return;
+    post(i, { rdcSetView: v });
+    if (AFTER.includes(v)) post(i, { rdcSetProgress: Number(prog.value) });
+  }
   function layout() {
     const n = VERSIONS.length;
-    const availH = stage.clientHeight - 14 - (n > 1 ? 28 : 0);
-    const both = n > 1 && (stage.clientWidth - 24 - 28 * (n - 1)) / n / 375 >= Math.min(.62, availH / 812);
-    const cols = both ? n : 1;
+    const availH = stage.clientHeight - 14 - 28;
+    const min = Math.min(.62, availH / 812);
+    let cols = 1;
+    while (cols < n && (stage.clientWidth - 24 - 28 * cols) / (cols + 1) / 375 >= min) cols++;
     const scale = Math.max(.3, Math.min(1, availH / 812, (stage.clientWidth - 24 - 28 * (cols - 1)) / cols / 375));
-    ab.hidden = both || n < 2;
+    shown = recent.slice(0, cols).sort((x, y) => x - y);
     figs.forEach((fig, i) => {
-      fig.hidden = !both && i !== single;
+      const on = shown.includes(i);
+      if (on && !frames[i].src) {
+        const v = VERSIONS[i].more || BASIC.includes(cur) ? cur : 'pre';
+        frames[i].src = `${VERSIONS[i].key}/index.html${AFTER.includes(v) ? '?progress=' + prog.value : ''}${v === 'pre' ? '' : '#' + v}`;
+        state[i] = v;
+      } else if (on && fig.hidden && state[i] !== cur) sync(i);
+      fig.hidden = !on;
       const slot = fig.querySelector('.slot');
       slot.style.width = 375 * scale + 'px';
       slot.style.height = 812 * scale + 'px';
       fig.querySelector('.phone').style.transform = `scale(${scale})`;
     });
-    Array.from(ab.children).forEach((b, i) => b.classList.toggle('on', i === single));
+    Array.from(ab.children).forEach((b, i) => b.classList.toggle('on', shown.includes(i)));
+    const more = shown.some((i) => VERSIONS[i].more);
+    views.querySelectorAll('[data-more]').forEach((b) => { b.hidden = !more; });
+    mark();
   }
-  window.addEventListener('resize', layout);
-  ab.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { single = Number(b.dataset.i); layout(); } });
-
-  const state = VERSIONS.map(() => 'pre');
-  const AFTER = ['post', 'reserve', 'msg', 'me'];
   function mark() {
-    const cur = state[state.length - 1];
     Array.from(views.children).forEach((b) => b.classList.toggle('on', b.dataset.v === cur));
     prog.style.visibility = AFTER.includes(cur) ? 'visible' : 'hidden';
   }
+  window.addEventListener('resize', layout);
+  ab.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const i = Number(b.dataset.i);
+    recent = [i].concat(recent.filter((x) => x !== i));
+    layout();
+  });
   views.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    const more = b.hasAttribute('data-more');
-    send({ rdcSetView: b.dataset.v }, more);
-    if (AFTER.includes(b.dataset.v)) send({ rdcSetProgress: Number(prog.value) }, more);
+    cur = b.dataset.v;
+    shown.forEach(sync);
+    mark();
   });
-  prog.addEventListener('change', () => send({ rdcSetProgress: Number(prog.value) }));
+  prog.addEventListener('change', () => shown.forEach((i) => post(i, { rdcSetProgress: Number(prog.value) })));
   window.addEventListener('message', (e) => {
     const i = frames.findIndex((f) => f.contentWindow === e.source);
     if (i < 0 || !e.data) return;
     if (e.data.rdcProgress) prog.value = e.data.rdcProgress;
     if (!e.data.rdcView) return;
     state[i] = e.data.rdcView;
-    mark();
+    // 在手机里自己点到了别的画面：顶部按钮跟着最近点过的那一版走
+    if (i === recent[0]) { cur = e.data.rdcView; mark(); }
   });
   layout();
-  mark();
   // “现有界面”只在同一个服务里带着旧界面预览时才出现
   fetch('/preview/', { method: 'HEAD' }).then((r) => { document.getElementById('old').hidden = !r.ok; }).catch(() => {});
 })();

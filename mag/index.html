@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>C 杂志特刊版 · 大字排版</title>
+<script src="../shared/school.js"></script><script src="../shared/data.js"></script><script src="../shared/ui.js"></script>
+<style>
+:root {
+  --paper: #F2EEE5; --ink: #0D0D0D; --acc: #FF3B1F;
+  --mute: rgba(13, 13, 13, .52); --hair: rgba(13, 13, 13, .2);
+  --song: "Songti SC", "STSongti-SC-Black", STSong, "Noto Serif CJK SC", "Source Han Serif SC", SimSun, serif;
+  --hei: "PingFang SC", -apple-system, "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  --grot: "Helvetica Neue", Helvetica, Arial, "PingFang SC", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --serif: Georgia, "Times New Roman", "Songti SC", serif;
+  --u: min(.26667vw, .125vh, 1.2px);
+  --ease: cubic-bezier(.2, .8, .1, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); }
+body { font: 15px/1.5 var(--hei); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; text-align: left; }
+input, textarea { font: inherit; color: inherit; background: none; border: 0; outline: 0; border-radius: 0; user-select: text; -webkit-user-select: text; }
+ol, ul { list-style: none; }
+i, em { font-style: normal; }
+html.still *, html.still *::before, html.still *::after { animation: none !important; transition: none !important; }
+
+#app { position: fixed; inset: 0; overflow: hidden; }
+.ar { width: 40px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; }
+.bc { display: block; width: 56px; height: 20px; fill: currentColor; }
+
+/* 刊头：顶部 88px，右侧留给胶囊 */
+#mast { position: absolute; left: 0; right: 0; top: 0; height: 88px; z-index: 20; background: var(--paper); border-bottom: 1px solid var(--ink); transition: background .5s; }
+#mastIn { position: absolute; left: 24px; right: 104px; top: 46px; height: 38px; display: flex; align-items: center; gap: 10px; }
+#mast .logo { font: 700 27px/1 var(--grot); letter-spacing: -.06em; }
+#mast .bar { width: 1px; height: 26px; background: var(--ink); }
+#mast .mt b { display: block; font: 900 15px/1.15 var(--song); letter-spacing: .08em; }
+#mast .mt small { display: block; margin-top: 3px; font: 500 10px/1.2 var(--mono); letter-spacing: .06em; color: var(--mute); white-space: nowrap; }
+#mast .mt small.flip { animation: flip .45s var(--ease); }
+@keyframes flip { from { transform: translateY(8px); opacity: 0; } }
+#mast .back { width: 40px; height: 38px; margin-left: -8px; display: grid; place-items: center; }
+#mast .back svg { transform: scaleX(-1); width: 30px; }
+#mast .back:active { color: var(--acc); }
+
+/* 页脚：首页 / 消息 / 我的 */
+#foot { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 0 24px 34px; z-index: 20; background: var(--paper); border-top: 1px solid var(--ink); display: grid; grid-template-columns: 1fr 1fr 1fr 56px; align-items: center; transition: transform .5s cubic-bezier(.6, 0, .2, 1), background .5s; }
+#app[data-view="apply"] #foot { transform: translateY(101%); }
+#foot button { height: 49px; display: flex; align-items: center; gap: 6px; padding-left: 14px; border-left: 1px solid var(--hair); font: 900 16px/1 var(--song); color: var(--mute); }
+#foot button:first-child { padding-left: 0; border-left: 0; }
+#foot button small { align-self: flex-start; margin-top: 13px; font: 500 9px/1 var(--mono); }
+#foot button i { display: none; width: 8px; height: 8px; background: var(--acc); }
+#foot button.on { color: var(--ink); }
+#foot button.on i { display: block; }
+#foot button:active { color: var(--acc); }
+#app[data-tone="acc"] #mast, #app[data-tone="acc"] #foot { background: var(--acc); }
+#app[data-tone="acc"] #foot button.on i { background: var(--ink); }
+#app[data-tone="acc"] #foot button:active { color: var(--paper); }
+#app[data-tone="acc"] #mast .mt small { color: var(--ink); }
+
+/* 版面与翻页 */
+#stage { position: absolute; inset: 88px 0 0 0; overflow: hidden; perspective: 1600px; }
+.view { position: absolute; inset: 0; overflow: hidden auto; background: var(--paper); scrollbar-width: none; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.view::-webkit-scrollbar { display: none; }
+.view.leaf { z-index: 5; pointer-events: none; box-shadow: 40px 0 90px rgba(0, 0, 0, .4); animation: turnOut .9s cubic-bezier(.55, 0, .25, 1) forwards; }
+.view.leaf-in { z-index: 5; box-shadow: 40px 0 90px rgba(0, 0, 0, .4); animation: turnIn .8s cubic-bezier(.25, .7, .2, 1) both; }
+@keyframes turnOut { to { transform: rotateY(-104deg); filter: brightness(.55); } }
+@keyframes turnIn { from { transform: rotateY(-104deg); filter: brightness(.55); } }
+#wipe { position: absolute; inset: 88px 0 84px 0; z-index: 15; pointer-events: none; }
+#wipe i { position: absolute; inset: 0; transform: scaleX(0); }
+#wipe i:nth-child(1) { background: var(--ink); }
+#wipe i:nth-child(2) { background: var(--acc); }
+#wipe.run i { animation: wipe .82s cubic-bezier(.7, 0, .2, 1); }
+#wipe.run i:nth-child(2) { animation-delay: .07s; }
+@keyframes wipe { 0% { transform: scaleX(0); transform-origin: 0 0; } 44% { transform: scaleX(1); transform-origin: 0 0; } 56% { transform: scaleX(1); transform-origin: 100% 0; } 100% { transform: scaleX(0); transform-origin: 100% 0; } }
+
+/* 通用：遮罩上滑 */
+.mk { display: inline-block; overflow: hidden; vertical-align: top; }
+.mk > * { display: block; animation: rise .95s var(--ease) both; animation-delay: calc(var(--i, 0) * 85ms + .1s); }
+@keyframes rise { from { transform: translateY(110%); } }
+.ln { display: block; overflow: hidden; white-space: nowrap; }
+.ln > span { display: block; transition: transform .8s var(--ease); transition-delay: calc(var(--i, 0) * 75ms); }
+.anim .rv:not(.in) .ln > span { transform: translateY(110%); }
+.rv.up { transition: opacity .7s, transform .8s var(--ease); }
+.anim .rv.up:not(.in) { opacity: 0; transform: translateY(30px); }
+.lab { display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid currentColor; font: 500 10px/1 var(--mono); letter-spacing: .14em; }
+.lab b { font: 900 14px/1 var(--song); letter-spacing: .3em; }
+/* 滚动数字 */
+.dg { display: inline-block; height: 1em; overflow: hidden; vertical-align: top; }
+.dg i { display: block; white-space: pre; line-height: 1; transform: translateY(calc(var(--d) * -10%)); transition: transform 1.1s var(--ease); }
+.anim .rv:not(.in) .dg i { transform: translateY(-90%); }
+
+/* ============ 报名前：封面 ============ */
+.cover { position: relative; min-height: 100%; padding: 14px 24px 100px; display: flex; flex-direction: column; overflow: hidden; }
+.cv-meta { display: flex; justify-content: space-between; font: 500 10px/1 var(--mono); letter-spacing: .14em; }
+.cv-disc { position: absolute; right: calc(var(--u) * -44); top: calc(var(--u) * 104); width: calc(var(--u) * 184); height: calc(var(--u) * 184); border-radius: 50%; background: var(--acc); mix-blend-mode: multiply; animation: discIn 1.1s .25s cubic-bezier(.3, 1.3, .4, 1) both; }
+@keyframes discIn { from { scale: 0; } }
+.cv-rdc { display: flex; margin: 8px 0 0 calc(var(--u) * -30); font: 700 calc(var(--u) * 190)/.82 var(--grot); white-space: nowrap; }
+.cv-rdc span { display: block; flex: none; overflow: hidden; margin-right: -.07em; will-change: transform; }
+.cv-rdc i { display: block; animation: rise 1s var(--ease) both; }
+.cv-rdc span:nth-child(2) i { animation-delay: .09s; }
+.cv-rdc span:nth-child(3) i { animation-delay: .18s; }
+.cv-zx { position: relative; margin: calc(var(--u) * -2) 0 0 calc(var(--u) * -9); font: 900 calc(var(--u) * 174)/1 var(--song); white-space: nowrap; will-change: transform; }
+.cv-zx .mk { height: 1.04em; line-height: 1.04; }
+.cv-low { display: flex; align-items: stretch; gap: 14px; margin: 12px 0 16px; }
+.cv-tk { flex: none; writing-mode: vertical-rl; padding: 8px 5px; background: var(--ink); color: var(--paper); font: 900 calc(var(--u) * 30)/1.1 var(--song); letter-spacing: .12em; }
+.cv-slo { align-self: center; font: italic 400 calc(var(--u) * 31)/1.12 var(--serif); letter-spacing: -.01em; }
+.cv-go { position: relative; overflow: hidden; margin-top: auto; height: 64px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--acc); font: 900 26px/1 var(--song); letter-spacing: .06em; animation: sweepIn .8s .5s var(--ease) both; }
+@keyframes sweepIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.cv-go::before, .sp-go::before, .po-cta::before { content: ""; position: absolute; inset: 0; background: var(--ink); transform: scaleX(0); transform-origin: 0 0; transition: transform .35s var(--ease); }
+.cv-go > *, .sp-go > *, .po-cta > * { position: relative; transition: color .2s; }
+.cv-go:active::before, .po-cta:active::before { transform: scaleX(1); }
+.cv-go:active, .po-cta:active { color: var(--paper); }
+.cv-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; font: 600 11px/1 var(--hei); letter-spacing: .1em; }
+.cv-foot span { flex: 1; }
+.cv-foot i { width: 1px; height: 22px; background: var(--ink); position: relative; animation: nod 1.6s ease-in-out infinite; }
+.cv-foot i::after { content: ""; position: absolute; left: -4px; bottom: 0; width: 8px; height: 8px; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); transform: rotate(45deg); }
+@keyframes nod { 50% { transform: translateY(6px); } }
+
+/* 跑马字 */
+.mq { overflow: hidden; white-space: nowrap; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.mq > div { display: inline-block; will-change: transform; }
+.mq i { display: inline-block; width: .26em; height: .26em; margin: 0 .34em .14em; border-radius: 50%; background: var(--acc); }
+.mq-a { background: var(--ink); color: var(--paper); font: italic 700 calc(var(--u) * 58)/1.32 var(--grot); letter-spacing: -.035em; }
+.mq-b { font: 900 calc(var(--u) * 50)/1.36 var(--song); color: var(--paper); -webkit-text-stroke: 2.4px var(--ink); paint-order: stroke fill; }
+.mq-b i { border-radius: 0; }
+
+/* 关于 */
+.about { position: relative; padding: 40px 24px 52px; overflow: hidden; }
+.yr { position: absolute; left: 0; top: 66px; font: 700 calc(var(--u) * 296)/.8 var(--grot); letter-spacing: -.065em; color: var(--acc); white-space: nowrap; will-change: transform; }
+.ab-t { position: relative; margin-top: calc(var(--u) * 206); font: 900 calc(var(--u) * 26)/1.5 var(--song); }
+.ab-st { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin-top: 30px; border-top: 4px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.ab-st div { padding: 12px 0 10px; display: flex; align-items: flex-end; gap: 8px; }
+.ab-st div + div { padding-left: 16px; border-left: 1px solid var(--ink); }
+.ab-st b { font: 700 calc(var(--u) * 88)/1 var(--grot); letter-spacing: -.05em; }
+.ab-st div > span { padding-bottom: 8px; font: 900 16px/1.2 var(--song); }
+
+/* 五个跨页专题：层层盖上来 */
+.sp { position: sticky; top: 0; min-height: var(--H, 100%); overflow: hidden; --hl: rgba(13, 13, 13, .22); }
+.sp.t-paper { background: var(--paper); color: var(--ink); }
+.sp.t-ink { background: var(--ink); color: var(--paper); --hl: rgba(242, 238, 229, .28); }
+.sp.t-acc { background: var(--acc); color: var(--ink); --hl: rgba(13, 13, 13, .32); }
+.sp-in { min-height: var(--H, 100%); padding: 14px 24px 98px; display: flex; flex-direction: column; transform-origin: 50% 0; will-change: transform; }
+.sp-shade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.sp-no, .sp-name, .sp-code, .gn, .gv, .yr, .fin-w, .cv-disc { pointer-events: none; }
+.sp-head { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid currentColor; font: 500 10px/1 var(--mono); letter-spacing: .14em; }
+.sp-head b { font: 900 14px/1 var(--song); letter-spacing: .3em; }
+.sp-idx { display: flex; }
+.sp-idx button { width: 31px; height: 30px; text-align: center; font: 700 12px/30px var(--grot); letter-spacing: 0; opacity: .5; }
+.sp-idx button.on { opacity: 1; background: var(--acc); color: var(--ink); }
+.t-acc .sp-idx button.on { background: var(--ink); color: var(--paper); }
+.sp-hero { position: relative; height: calc(var(--u) * 206); margin-top: 6px; }
+.sp-no { position: absolute; right: calc(var(--u) * -2); top: calc(var(--u) * 2); font: 700 calc(var(--u) * 246)/.8 var(--grot); letter-spacing: -.07em; will-change: transform; }
+.t-paper .sp-no { color: var(--acc); }
+.t-ink .sp-no { color: var(--ink); -webkit-text-stroke: 4px var(--acc); paint-order: stroke fill; }
+.t-acc .sp-no { color: var(--paper); }
+.sp-name { position: absolute; left: calc(var(--u) * -6); bottom: calc(var(--u) * -8); font: 900 calc(var(--u) * 122)/1 var(--song); white-space: nowrap; will-change: transform; }
+.sp-name.lat { left: calc(var(--u) * -4); bottom: calc(var(--u) * -4); font: italic 700 calc(var(--u) * 148)/.9 var(--serif); letter-spacing: -.05em; }
+.sp-code { position: absolute; left: 0; top: 8px; writing-mode: vertical-rl; font: 500 10px/1 var(--mono); letter-spacing: .3em; }
+.sp-full { margin-top: 16px; display: flex; align-items: center; gap: 8px; font: 600 14px/1.2 var(--hei); letter-spacing: .06em; }
+.sp-full i { width: 8px; height: 8px; background: var(--acc); }
+.t-acc .sp-full i { background: var(--ink); }
+.sp-tag { margin-top: 10px; font: 700 17px/1.6 var(--song); }
+.sp-req { margin-top: auto; padding-top: 14px; }
+.sp-req h3 { padding-bottom: 7px; font: 600 12px/1 var(--hei); letter-spacing: .3em; opacity: .62; }
+.sp-req li { display: flex; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hl); font-size: 14.5px; line-height: 1.4; }
+.sp-req li span { flex: none; font: 500 10px/2 var(--mono); opacity: .62; }
+.sp-go { position: relative; overflow: hidden; flex: none; margin-top: 12px; height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: var(--ink); color: var(--paper); font: 900 18px/1 var(--song); letter-spacing: .06em; }
+.t-ink .sp-go { background: var(--paper); color: var(--ink); }
+.sp-go::before { background: var(--acc); }
+.t-acc .sp-go::before { background: var(--paper); }
+.sp-go:active::before { transform: scaleX(1); }
+.sp-go:active { color: var(--ink); }
+
+/* 目录（流程） */
+.toc { position: relative; padding: 40px 24px 30px; background: var(--paper); }
+.toc li { display: grid; grid-template-columns: 46px auto 1fr auto; align-items: center; gap: 0 10px; height: calc(var(--u) * 84); border-bottom: 1px solid var(--ink); }
+.toc li small { align-self: start; margin-top: 14px; font: 500 10px/1 var(--mono); letter-spacing: .06em; }
+.toc li b { display: block; overflow: hidden; font: 900 calc(var(--u) * 46)/1.25 var(--song); }
+.toc li b span { display: block; transition: transform .8s var(--ease) calc(var(--i) * 70ms); }
+.anim .toc li.rv:not(.in) b span { transform: translateY(110%); }
+.toc .lead { height: 0; border-top: 2px dotted var(--ink); transform-origin: 0 0; transition: transform .9s var(--ease) calc(var(--i) * 70ms + .15s); }
+.anim .toc li.rv:not(.in) .lead { transform: scaleX(0); }
+.toc li em { font: 500 10px/1 var(--mono); letter-spacing: .12em; }
+.toc li.fin { margin: 0 -24px; padding: 0 24px; background: var(--acc); border-bottom: 0; }
+.toc li.fin em { font: 900 15px/1 var(--song); letter-spacing: .1em; }
+
+/* 封底 */
+.end { position: relative; padding: 40px 24px 112px; background: var(--ink); color: var(--paper); overflow: hidden; }
+.end-s { margin-top: 22px; font: 700 calc(var(--u) * 88)/1 var(--grot); letter-spacing: -.045em; }
+.end-s .ln { margin-bottom: -.1em; padding-bottom: .06em; }
+.end-b { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 30px; }
+.end-c { font: 500 10px/1.7 var(--mono); letter-spacing: .1em; }
+.end-c .bc { margin-bottom: 10px; width: 84px; height: 30px; }
+.disc { position: relative; flex: none; width: calc(var(--u) * 156); height: calc(var(--u) * 156); border-radius: 50%; background: var(--acc); color: var(--ink); display: grid; place-items: center; transition: transform .25s var(--ease); }
+.disc:active { transform: scale(.92); }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 18s linear infinite; }
+.ring text { font: 700 15px var(--hei); letter-spacing: .1em; fill: currentColor; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.disc b { display: block; text-align: center; font: 900 calc(var(--u) * 38)/1 var(--song); }
+.disc .ar { display: block; margin: 6px auto 0; width: 34px; }
+.disc > span { position: relative; }
+
+/* ============ 报名页：投稿单 ============ */
+.v-apply { display: flex; flex-direction: column; overflow: hidden; }
+.v-apply.lock { pointer-events: none; }
+.ap-prog { flex: none; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 12px 24px 0; }
+.ap-prog i { height: 3px; background: var(--hair); transition: background .4s; }
+.ap-prog i.dn { background: var(--ink); }
+.ap-prog i.cu { background: var(--acc); }
+.ap-body { flex: 1; min-height: 0; overflow: hidden auto; padding: 18px 24px 12px; scrollbar-width: none; }
+.ap-body::-webkit-scrollbar { display: none; }
+.ap-body.in-n > * { animation: stepN .6s var(--ease) both; }
+.ap-body.in-p > * { animation: stepP .6s var(--ease) both; }
+.ap-body > :nth-child(2) { animation-delay: .05s; } .ap-body > :nth-child(3) { animation-delay: .1s; } .ap-body > :nth-child(4) { animation-delay: .15s; }
+.ap-body > :nth-child(5) { animation-delay: .2s; } .ap-body > :nth-child(6) { animation-delay: .25s; } .ap-body > :nth-child(n+7) { animation-delay: .3s; }
+@keyframes stepN { from { transform: translateX(70px); opacity: 0; } }
+@keyframes stepP { from { transform: translateX(-70px); opacity: 0; } }
+.ap-s { font: 900 calc(var(--u) * 44)/1.3 var(--song); white-space: nowrap; }
+.ap-s.sm { margin-top: 4px; }
+.note { min-height: 26px; padding-top: 6px; font: 700 13px/1.4 var(--song); color: var(--acc); display: flex; align-items: center; gap: 8px; }
+.note.on::before { content: ""; width: 18px; height: 2px; background: var(--acc); }
+.bad { animation: shake .4s; }
+@keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.ap-bar { flex: none; display: flex; gap: 10px; padding: 10px 24px 44px; }
+.ap-prev { flex: none; width: 96px; height: 56px; border: 2px solid var(--ink); text-align: center; font: 900 17px/1 var(--song); }
+.ap-prev:active { background: var(--ink); color: var(--paper); }
+.ap-next { flex: 1; height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--ink); color: var(--paper); font: 900 20px/1 var(--song); letter-spacing: .06em; }
+.ap-next:active { background: var(--acc); color: var(--ink); }
+
+/* 第 1 页：方向 */
+.roll { display: inline-block; height: 1.3em; overflow: hidden; vertical-align: bottom; min-width: 2.25em; margin: 0 .12em; text-align: center; color: var(--acc); box-shadow: inset 0 -4px 0 var(--ink); }
+.roll > span { display: block; }
+.roll .lat { font-family: var(--serif); font-style: italic; }
+.dirs { margin-top: 16px; border-bottom: 1px solid var(--ink); }
+.dirs button { display: grid; grid-template-columns: 36px 112px 1fr 10px; align-items: center; width: 100%; height: calc(var(--u) * 84); padding: 0 10px; border-top: 1px solid var(--ink); background: linear-gradient(var(--ink), var(--ink)) no-repeat 0 0 / 0% 100%; transition: background-size .4s var(--ease), color .25s; }
+.dirs small { font: 500 11px/1 var(--mono); }
+.dirs b { font: 900 42px/1 var(--song); }
+.dirs b.lat { font: italic 700 44px/1 var(--serif); }
+.dirs span { font-size: 13px; color: var(--mute); transition: color .25s; }
+.dirs i { width: 10px; height: 10px; background: var(--acc); transform: scale(0); transition: transform .35s .1s cubic-bezier(.3, 1.6, .5, 1); }
+.dirs button.on { background-size: 100% 100%; color: var(--paper); }
+.dirs button.on small { color: var(--acc); }
+.dirs button.on span { color: rgba(242, 238, 229, .7); }
+.dirs button.on i { transform: scale(1); }
+
+/* 第 2 页：名字、性别 */
+.bl { display: flex; align-items: flex-end; height: calc(var(--u) * 116); border-bottom: 4px solid var(--ink); transition: border-color .2s; }
+.bl:focus-within { border-color: var(--acc); }
+.bl input { flex: 1; min-width: 0; width: 100%; height: 1.22em; padding: 0; font: 900 calc(var(--u) * 96)/1.22 var(--song); caret-color: var(--acc); }
+.bl input::placeholder { color: rgba(13, 13, 13, .13); }
+.bl .pu { flex: none; font: 900 calc(var(--u) * 44)/1.3 var(--song); }
+.sexes { display: flex; align-items: flex-end; gap: calc(var(--u) * 6); margin: 4px 0 0 calc(var(--u) * -8); }
+.sexes button { position: relative; z-index: 0; width: 1.12em; height: 1.12em; text-align: center; font: 900 calc(var(--u) * 104)/1.12 var(--song); color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.sexes button::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 1.06em; height: 1.06em; margin: -.53em; border-radius: 50%; background: var(--acc); transform: scale(0); transition: transform .5s cubic-bezier(.3, 1.5, .5, 1); }
+.sexes button.on { color: var(--ink); -webkit-text-stroke: 0; }
+.sexes button.on::before { transform: scale(1); }
+.sexes span { padding: 0 0 calc(var(--u) * 14) 8px; font: 900 calc(var(--u) * 44)/1 var(--song); }
+
+/* 第 3 页：学号、手机 */
+.comb { position: relative; margin-top: 4px; }
+.comb input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; z-index: 2; }
+.cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; }
+.c { position: relative; height: calc(var(--u) * 60); overflow: hidden; border-bottom: 3px solid var(--hair); text-align: center; font: 700 calc(var(--u) * var(--fs))/calc(var(--u) * 58) var(--grot); transition: border-color .2s; }
+.c.f { border-color: var(--ink); }
+.c b { display: block; font-weight: inherit; }
+.c.pop b { animation: rise .35s var(--ease); }
+.comb.focus .c.cur { border-color: var(--acc); }
+.comb.focus .c.cur::after { content: ""; position: absolute; left: 50%; top: 20%; bottom: 16%; width: 2px; margin-left: -1px; background: var(--acc); animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 第 4 页：学院、班级 */
+.pick { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; width: 100%; height: calc(var(--u) * 74); padding-bottom: 8px; border-bottom: 4px solid var(--ink); transition: opacity .3s; }
+.pick b { font: 900 calc(var(--u) * 44)/1.15 var(--song); white-space: nowrap; }
+.pick.ph b { color: rgba(13, 13, 13, .15); }
+.pick.off { opacity: .4; }
+.pick svg { flex: none; width: 18px; height: 12px; margin-bottom: 8px; fill: none; stroke: currentColor; stroke-width: 2; }
+.pick:active { border-color: var(--acc); }
+
+/* 第 5 页：自我介绍 */
+.ap-row { display: flex; align-items: flex-end; justify-content: space-between; }
+.cnt { font: 500 12px/1 var(--mono); padding-bottom: 8px; }
+.cnt b { font: 700 calc(var(--u) * 54)/1 var(--grot); letter-spacing: -.04em; vertical-align: -4px; transition: color .3s; }
+.cnt.hot b { color: var(--acc); }
+.ms { margin-top: 8px; border-top: 4px solid var(--ink); border-bottom: 1px solid var(--ink); transition: border-color .2s; }
+.ms:focus-within { border-top-color: var(--acc); }
+.ms textarea { display: block; width: 100%; height: 340px; padding: 0 2px; resize: none; font: 700 18px/34px var(--song); caret-color: var(--acc); background: repeating-linear-gradient(transparent 0 33px, var(--hair) 33px 34px) local; }
+.ms textarea::placeholder { color: rgba(13, 13, 13, .28); }
+
+/* 第 6 页：清样与付印 */
+.proof { position: relative; margin: 6px 0 0; padding: 18px 16px 14px; --off: 0; }
+.proof::before { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(var(--ink), var(--ink)) 0 0 / 14px 1px, linear-gradient(var(--ink), var(--ink)) 0 0 / 1px 14px,
+  linear-gradient(var(--ink), var(--ink)) 100% 0 / 14px 1px, linear-gradient(var(--ink), var(--ink)) 100% 0 / 1px 14px,
+  linear-gradient(var(--ink), var(--ink)) 0 100% / 14px 1px, linear-gradient(var(--ink), var(--ink)) 0 100% / 1px 14px,
+  linear-gradient(var(--ink), var(--ink)) 100% 100% / 14px 1px, linear-gradient(var(--ink), var(--ink)) 100% 100% / 1px 14px; background-repeat: no-repeat; }
+.reg { position: absolute; width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 1; }
+.reg.r1 { left: 50%; top: -9px; margin-left: -9px; } .reg.r2 { left: 50%; bottom: -9px; margin-left: -9px; }
+.pf-in { position: relative; }
+.proof.ing .pf-in, .proof.ing .pf-in button { text-shadow: calc(var(--off) * 1px) calc(var(--off) * -.5px) 0 var(--acc), calc(var(--off) * -.7px) calc(var(--off) * .45px) 0 rgba(13, 13, 13, .22); }
+.pf-head { display: flex; justify-content: space-between; padding-bottom: 7px; border-bottom: 4px solid var(--ink); font: 500 10px/1 var(--mono); letter-spacing: .12em; }
+.pf-in button { display: block; width: 100%; }
+.pf-in button:active { color: var(--acc); }
+.pf-name { padding-top: 4px; font: 900 calc(var(--u) * 78)/1.2 var(--song); white-space: nowrap; overflow: hidden; }
+.pf-name small { margin-left: 10px; font: 900 calc(var(--u) * 22)/1 var(--song); }
+.pf-dir { padding: 6px 0 10px; border-bottom: 1px solid var(--ink); font: 900 22px/1.3 var(--song); }
+.pf-dir b { color: var(--acc); padding: 0 2px; }
+.pf-dir small { float: right; font: 400 12px/2.4 var(--hei); color: var(--mute); }
+.pf-rows { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0 14px; padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.pf-rows span { display: block; font: 600 11px/1.5 var(--hei); letter-spacing: .2em; color: var(--mute); }
+.pf-rows b { display: block; font: 700 16px/1.4 var(--grot); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-rows.zh b { font: 900 15px/1.5 var(--song); }
+.pf-intro { padding: 12px 0 0; }
+.pf-intro span { display: block; font: 600 11px/1.5 var(--hei); letter-spacing: .2em; color: var(--mute); }
+.pf-intro p { margin-top: 2px; font: 700 15px/1.75 var(--song); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; word-break: break-all; }
+.pf-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--ink); font: 500 10px/1 var(--mono); letter-spacing: .1em; }
+.scan { position: absolute; left: 0; right: 0; top: 0; height: 100%; background: var(--acc); mix-blend-mode: multiply; transform: scaleY(0); transform-origin: 0 0; pointer-events: none; }
+.proof.printed .scan { animation: scan .6s cubic-bezier(.6, 0, .3, 1); }
+@keyframes scan { 0% { transform: scaleY(0); transform-origin: 0 0; } 50% { transform: scaleY(1); transform-origin: 0 0; } 51% { transform: scaleY(1); transform-origin: 0 100%; } 100% { transform: scaleY(0); transform-origin: 0 100%; } }
+.proof.printed .reg { animation: regflash .14s 4 steps(1); }
+@keyframes regflash { 50% { stroke: var(--acc); stroke-width: 3; } }
+.stamp { position: absolute; right: calc(var(--u) * -10); top: calc(var(--u) * 30); width: calc(var(--u) * 196); height: calc(var(--u) * 196); color: var(--acc); mix-blend-mode: multiply; pointer-events: none; opacity: 0; transform: rotate(-13deg); display: grid; place-items: center; }
+.stamp svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stamp svg circle { fill: none; stroke: currentColor; }
+.stamp .ring { animation: none; }
+.stamp svg text { font: 700 14.5px var(--hei); letter-spacing: .08em; fill: currentColor; }
+.stamp b { font: 900 calc(var(--u) * 58)/1 var(--song); letter-spacing: .04em; }
+.proof.printed .stamp { opacity: .94; animation: slam .42s .5s cubic-bezier(.6, 0, .9, .3) both; }
+@keyframes slam { from { opacity: 0; transform: rotate(-34deg) scale(3); } }
+.proof.printed { animation: thud .32s .9s; }
+@keyframes thud { 20% { transform: translate(3px, 5px) rotate(.4deg); } 50% { transform: translate(-3px, -2px) rotate(-.3deg); } 80% { transform: translate(1px, 1px); } }
+.hold { position: relative; overflow: hidden; flex: 1; height: 56px; background: var(--ink); color: var(--paper); text-align: center; font: 900 20px/56px var(--song); letter-spacing: .14em; touch-action: none; --p: 0; }
+.hold i { position: absolute; inset: 0; background: var(--acc); color: var(--ink); clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0); }
+.ap-no { position: absolute; right: calc(var(--u) * -14); bottom: 112px; font: 700 calc(var(--u) * 330)/.8 var(--grot); letter-spacing: -.05em; color: var(--paper); -webkit-text-stroke: 2px rgba(13, 13, 13, .2); paint-order: stroke fill; pointer-events: none; }
+.ap-body, .ap-bar { position: relative; z-index: 1; }
+
+/* ============ 报名后：关于你的一页 ============ */
+.po { position: relative; min-height: 100%; padding: 0 24px 100px; display: flex; flex-direction: column; }
+.po-top { flex: none; height: 46px; display: flex; align-items: center; justify-content: space-between; }
+.po-top p { font: 900 18px/1 var(--song); letter-spacing: .06em; }
+.po-top p span { margin-left: 8px; font: 600 12px/1 var(--hei); letter-spacing: .08em; color: var(--mute); }
+.po-me { height: 44px; display: flex; align-items: center; gap: 8px; font: 900 14px/1 var(--song); letter-spacing: .08em; }
+.po-me .ar { width: 26px; }
+.po-me:active { color: var(--acc); }
+.strip { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 4px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.strip li { position: relative; padding: 9px 0 10px 8px; border-left: 1px solid var(--hair); }
+.strip li:first-child { border-left: 0; padding-left: 0; }
+.strip small { display: flex; justify-content: space-between; padding-right: 8px; font: 500 9px/1 var(--mono); letter-spacing: .06em; }
+.strip small em { font: 700 11px/.8 var(--hei); }
+.strip b { position: relative; display: inline-block; margin-top: 7px; font: 900 15px/1 var(--song); white-space: nowrap; }
+.strip .ft { color: rgba(13, 13, 13, .34); }
+.strip .cu { background: var(--ink); color: var(--paper); padding-left: 8px; border-left-color: var(--ink); }
+.strip .cu small em { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); animation: blink 1.2s steps(1) infinite; }
+.strip .dn small em { color: var(--acc); }
+.strip .dn b::after, .strip .fl b::after { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 2.5px; margin-top: -1px; background: var(--acc); transform: rotate(-9deg); animation: draw .6s var(--ease) both; animation-delay: calc(var(--i) * 140ms + .5s); }
+.strip .fl b::after { background: var(--ink); height: 1.5px; }
+.strip .fl { color: var(--mute); }
+@keyframes draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.giant { position: relative; flex: none; margin-top: 8px; }
+.giant h1 { position: relative; display: grid; grid-template-columns: repeat(2, 1em); width: max-content; margin-left: calc(var(--u) * -9); font: 900 calc(var(--u) * 152)/1 var(--song); }
+.giant.g2 h1 { grid-template-columns: 1em; }
+.ch { display: block; height: 1em; overflow: hidden; margin-bottom: -.075em; }
+.ch i { display: block; animation: rise .95s var(--ease) both; animation-delay: calc(var(--i) * 90ms + .2s); }
+.gn { position: absolute; right: calc(var(--u) * -22); top: calc(var(--u) * -34); font: 700 calc(var(--u) * 372)/.9 var(--grot); letter-spacing: -.05em; color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; animation: gnIn 1.1s .2s var(--ease) both; }
+@keyframes gnIn { from { transform: translateX(60%); } }
+.g4 .gn { display: none; }
+.gv { position: absolute; right: 0; top: 6px; writing-mode: vertical-rl; font: 500 10px/1 var(--mono); letter-spacing: .3em; }
+.g2 .gv { display: none; }
+.po-wait { flex: none; display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 4px solid var(--ink); font: 900 calc(var(--u) * 34)/1.1 var(--song); }
+.po-wait i { width: 12px; height: 12px; border-radius: 50%; background: var(--acc); animation: blink 1.2s steps(1) infinite; }
+.po-date { flex: none; display: flex; align-items: flex-end; justify-content: space-between; margin-top: 12px; padding: 8px 0 6px; border-top: 4px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.po-date .tg { display: flex; align-items: center; gap: 6px; font: 900 13px/1 var(--song); letter-spacing: .14em; }
+.po-date .tg i { width: 8px; height: 8px; background: var(--acc); }
+.po-date > div:first-child b { display: block; margin-top: 4px; font: 700 calc(var(--u) * 78)/.92 var(--grot); letter-spacing: -.05em; }
+.po-date > div:last-child { text-align: right; }
+.po-date em { display: block; font: 900 15px/1.2 var(--song); }
+.po-date strong { display: block; font: 700 calc(var(--u) * 38)/1.05 var(--grot); letter-spacing: -.03em; }
+.po-date.raw b { font: 900 26px/1.4 var(--song) !important; letter-spacing: 0 !important; }
+.po-msg { flex: none; display: flex; align-items: baseline; gap: 10px; margin: 11px 0 12px; font: 700 15px/1.5 var(--song); }
+.po-msg i { flex: none; padding: 3px 5px; background: var(--ink); color: var(--paper); font: 600 10px/1 var(--hei); letter-spacing: .1em; transform: translateY(-1px); }
+.po-cta { position: relative; overflow: hidden; flex: none; margin-top: auto; height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; background: var(--acc); font: 900 24px/1 var(--song); letter-spacing: .08em; }
+.po-cta.sec { background: none; border: 2px solid var(--ink); }
+.po-top, .strip, .po-wait, .po-date, .po-msg, .po-cta, .fin-c > *, .cs-dir, .cs-msg, .cs-foot { animation: fadeUp .7s var(--ease) both; }
+.po-wait, .po-date { animation-delay: .45s; } .po-msg { animation-delay: .55s; } .po-cta { animation-delay: .65s; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } }
+
+/* 未通过：安静的一页 */
+.fin-c { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 10px 0 20px; }
+.fin-w { font: 300 calc(var(--u) * 210)/1 var(--song); margin-left: calc(var(--u) * -14); animation: inkIn 2.2s .2s ease-out both !important; }
+@keyframes inkIn { from { opacity: 0; filter: blur(16px); } }
+.fin-r { display: block; width: 56px; height: 1px; margin: 18px 0 18px; background: var(--ink); animation-delay: .9s !important; }
+.fin-m { font: 900 20px/1.5 var(--song); animation-delay: 1.1s !important; }
+.fin-d { margin-top: 6px; font: 400 14px/1.7 var(--hei); color: var(--mute); animation-delay: 1.25s !important; }
+.fin-e { display: block; width: 9px; height: 9px; margin-top: 22px; background: var(--ink); animation-delay: 1.5s !important; }
+
+/* 已录取：专属封面 */
+.po.cs { background: var(--acc); overflow: hidden; }
+.v-post.acc { background: var(--acc); }
+.cs-burst { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 3; }
+.bit { position: absolute; font-weight: 900; line-height: 1; white-space: nowrap; will-change: transform; }
+.cs .po-top p { font: 500 10px/1 var(--mono); letter-spacing: .14em; }
+.cs .po-top p b { margin-left: 8px; font: 900 14px/1 var(--song); letter-spacing: .2em; }
+.cs-rdc { flex: none; margin: 2px -24px 0 calc(var(--u) * -30); font: 700 calc(var(--u) * 190)/.82 var(--grot); letter-spacing: -.07em; color: var(--paper); white-space: nowrap; overflow: hidden; }
+.cs-rdc span { display: block; animation: rise 1s .1s var(--ease) both; }
+.cs-name { position: relative; flex: none; display: flex; margin: calc(var(--u) * -40) 0 0 calc(var(--u) * -8); font: 900 calc(var(--u) * var(--fs))/1 var(--song); white-space: nowrap; }
+.cs-name .ch { margin: 0; height: 1.06em; line-height: 1.06; }
+.cs-name .ch i { animation-delay: calc(var(--i) * 120ms + .45s); }
+.cs-dir { flex: none; display: flex; align-items: baseline; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 4px solid var(--ink); animation-delay: .8s; }
+.cs-dir b { font: 900 26px/1.1 var(--song); }
+.cs-dir span { font: 600 13px/1 var(--hei); letter-spacing: .06em; }
+.cs-msg { flex: none; margin: 6px 0 14px; font: 700 17px/1.5 var(--song); animation-delay: .9s; }
+.cs .strip .dn b::after { background: var(--paper); }
+.cs .strip .dn small em { color: var(--ink); }
+.cs .strip li { border-left-color: rgba(13, 13, 13, .3); }
+.cs-foot { flex: none; margin-top: auto; padding-top: 14px; display: flex; align-items: flex-end; justify-content: space-between; font: 500 10px/1.7 var(--mono); letter-spacing: .1em; animation-delay: 1s; }
+.cs-foot .bc { width: 84px; height: 28px; margin-bottom: 8px; }
+.seal { position: relative; width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--acc); transform: rotate(-10deg); }
+.seal .ring text { font-size: 17px; letter-spacing: .06em; }
+.seal b { position: relative; font: 900 24px/1 var(--song); color: var(--paper); }
+
+/* 投稿单（报名信息）浮层 */
+.slip-mask, .sheet-mask { position: fixed; inset: 0; z-index: 60; background: rgba(13, 13, 13, 0); transition: background .25s; }
+.slip-mask.show, .sheet-mask.show { background: rgba(13, 13, 13, .55); }
+.slip, .sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 76%; display: flex; flex-direction: column; background: var(--paper); border-top: 6px solid var(--ink); transform: translateY(102%); transition: transform .36s cubic-bezier(.2, .85, .2, 1); }
+.slip-mask.show .slip, .sheet-mask.show .sheet { transform: none; }
+.slip-h { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 14px 24px 10px; }
+.slip-h b, .sheet-title { font: 900 28px/1.2 var(--song); letter-spacing: .04em; }
+.slip-h button { height: 40px; padding: 0 14px; border: 2px solid var(--ink); font: 900 14px/1 var(--song); }
+.slip-h button:active { background: var(--ink); color: var(--paper); }
+.slip dl { overflow: auto; padding: 0 24px 44px; display: grid; grid-template-columns: 76px 1fr; }
+.slip dt, .slip dd { padding: 11px 0; border-top: 1px solid var(--hair); }
+.slip dt { font: 600 12px/1.7 var(--hei); letter-spacing: .2em; color: var(--mute); }
+.slip dd { font: 900 16px/1.5 var(--song); word-break: break-all; }
+.slip dd.n { font: 700 16px/1.5 var(--grot); }
+.sheet-title { flex: none; padding: 16px 24px 12px; }
+.sheet-list { overflow: auto; padding-bottom: 34px; counter-reset: it; }
+.sheet-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 24px; border-top: 1px solid var(--hair); font: 900 18px/1.3 var(--song); counter-increment: it; }
+.sheet-item::before { content: counter(it, decimal-leading-zero); flex: none; width: 22px; font: 500 10px/1 var(--mono); color: var(--mute); }
+.sheet-item span { flex: 1; }
+.sheet-item small { font: 400 12px var(--hei); color: var(--mute); }
+.sheet-item.on { background: var(--ink); color: var(--paper); }
+.sheet-item.on::before { color: var(--acc); }
+.sheet-item.on::after { content: ""; width: 10px; height: 10px; background: var(--acc); }
+.sheet-item:active { background: var(--acc); color: var(--ink); }
+.toast { position: fixed; left: 50%; bottom: 172px; z-index: 80; max-width: 86%; padding: 12px 16px 12px 34px; background: var(--ink); color: var(--paper); font: 900 15px/1.3 var(--song); letter-spacing: .06em; white-space: nowrap; transform: translateX(-50%); clip-path: inset(0 100% 0 0); transition: clip-path .32s var(--ease); pointer-events: none; }
+.toast::before { content: ""; position: absolute; left: 14px; top: 50%; width: 10px; height: 10px; margin-top: -5px; background: var(--acc); }
+.toast.show { clip-path: inset(0 0 0 0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="mast"><div id="mastIn"></div></header>
+  <div id="stage"></div>
+  <nav id="foot">
+    <button data-tab="home" class="on"><i></i>首页<small>01</small></button>
+    <button data-tab="msg">消息<small>02</small></button>
+    <button data-tab="me">我的<small>03</small></button>
+    <span id="footCode"></span>
+  </nav>
+  <div id="wipe"><i></i><i></i></div>
+</div>
+<script>
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const qs = new URLSearchParams(location.search);
+  const STILL = qs.has('still');
+  document.documentElement.classList.add(STILL ? 'still' : 'anim');
+
+  const D = RDC.directions;
+  const app = $('#app'), stage = $('#stage'), mast = $('#mastIn'), foot = $('#foot'), wipeEl = $('#wipe');
+  const S = { view: '', user: null, progress: 0, form: null, step: 0, at: 0 };
+  const pad = (n) => String(n).padStart(2, '0');
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const isLat = (s) => /^[A-Za-z]+$/.test(s);
+  const SEX = ['男', '女'];
+
+  const ARROW = '<svg class="ar" viewBox="0 0 40 16"><path d="M0 8h38M31 1l7 7-7 7"/></svg>';
+  const REG = (c) => `<svg class="reg ${c}" viewBox="0 0 18 18"><circle cx="9" cy="9" r="4.500"/><path d="M9 0v18M0 9h18"/></svg>`;
+  function barcode(seed) {
+    let s = seed, x = 0, out = '';
+    for (let i = 0; i < 38; i++) { s = (s * 9301 + 49297) % 233280; const w = 1 + (s % 3); if (i % 2 === 0) out += `<rect x="${x}" width="${w}" height="20"/>`; x += w; }
+    return `<svg class="bc" viewBox="0 0 ${x} 20" preserveAspectRatio="none">${out}</svg>`;
+  }
+  let ringId = 0;
+  function ring(text, r, extra) {
+    const id = 'rg' + (++ringId), len = Math.round(2 * Math.PI * r) - 4;
+    return `<svg class="ring" viewBox="0 0 200 200"><defs><path id="${id}" d="M100 100m-${r} 0a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1-${2 * r} 0"/></defs>${extra || ''}<text><textPath href="#${id}" textLength="${len}">${text}</textPath></text></svg>`;
+  }
+  const odo = (str) => Array.from(str).map((c) => /\d/.test(c) ? `<span class="dg"><i style="--d:${c}">0\n1\n2\n3\n4\n5\n6\n7\n8\n9</i></span>` : c).join('');
+  function setOdo(el, str) { const ds = $$('.dg i', el); Array.from(str).forEach((c, i) => ds[i] && ds[i].style.setProperty('--d', c)); }
+
+  // 把一段文字按实际换行拆成行，逐行上滑
+  function splitLines(el) {
+    const text = el.dataset.t || (el.dataset.t = el.textContent);
+    el.textContent = '';
+    const spans = Array.from(text).map((c) => { const s = document.createElement('span'); s.textContent = c; el.appendChild(s); return s; });
+    const lh = parseFloat(getComputedStyle(el).lineHeight) || 30;
+    const lines = []; let top = null;
+    spans.forEach((s) => { const t = s.offsetTop; if (top === null || Math.abs(t - top) > lh / 2) { lines.push(''); top = t; } lines[lines.length - 1] += s.textContent; });
+    el.innerHTML = lines.map((l, i) => `<span class="ln"><span style="--i:${i}">${esc(l)}</span></span>`).join('');
+  }
+  function reveal(sc) {
+    const box = sc.getBoundingClientRect();
+    $$('.rv:not(.in)', sc).forEach((e) => { const r = e.getBoundingClientRect(); if (r.top - box.top < box.height * .86 && r.bottom > box.top) e.classList.add('in'); });
+  }
+
+  function setMast(html) { mast.innerHTML = html; }
+  function setRun(text) {
+    const r = $('#run'); if (!r || r.textContent === text) return;
+    r.textContent = text; r.classList.remove('flip'); void r.offsetWidth; r.classList.add('flip');
+  }
+  const mastHome = (run) => `<b class="logo">RDC</b><i class="bar"></i><div class="mt"><b>招新特刊</b><small id="run">${run}</small></div>`;
+
+  /* ---------- 报名前首页 ---------- */
+  function renderPre(v, opt) {
+    v.className = 'view v-pre';
+    app.dataset.tone = '';
+    setMast(mastHome('封面'));
+    const EN = ['APPLY', 'INTERVIEW', 'ROUND 1', 'ROUND 2'];
+    const TONE = ['paper', 'ink', 'paper', 'ink', 'acc'];
+    const slogan = 'You build it, You run it';
+    v.innerHTML = `
+    <section class="cover" data-run="封面">
+      <div class="cv-meta"><span>ISSUE 2001 → 今</span><span>NO. ${pad(D.length)}</span></div>
+      <i class="cv-disc"></i>
+      <h1 class="cv-rdc" aria-label="RDC"><span><i>R</i></span><span><i>D</i></span><span><i>C</i></span></h1>
+      <div class="cv-zx"><span class="mk" style="--i:3"><span>招</span></span><span class="mk" style="--i:4"><span>新</span></span></div>
+      <div class="cv-low"><b class="cv-tk">特刊</b><p class="cv-slo">You build it,<br>You run it</p></div>
+      <button class="cv-go" data-apply><span>开始报名</span>${ARROW}</button>
+      <div class="cv-foot">${barcode(7)}<span>五个方向 · 四步流程 · 一张投稿单</span><i></i></div>
+    </section>
+    <div class="mq mq-a"><div>${(slogan + '<i></i>').repeat(6)}</div></div>
+    <section class="about" data-run="关于">
+      <div class="lab"><b>关于</b><span>ABOUT</span></div>
+      <div class="yr">2001</div>
+      <p class="ab-t sl rv">${esc(RDC.intro)}</p>
+      <div class="ab-st rv"><div><b>${odo(pad(D.length))}</b><span>个方向</span></div><div><b>${odo(pad(RDC.stages.length))}</b><span>步流程</span></div></div>
+    </section>
+    <div class="mq mq-b"><div>${(D.map((d) => d.name).join('<i></i>') + '<i></i>').repeat(4)}</div></div>
+    <div class="feats">${D.map((d, i) => `
+      <section class="sp t-${TONE[i % TONE.length]}" data-run="专题 ${pad(i + 1)} · ${d.name}">
+        <div class="sp-in">
+          <div class="sp-head"><b>专题</b><div class="sp-idx">${D.map((_, j) => `<button data-j="${j}" class="${j === i ? 'on' : ''}" aria-label="${D[j].name}">${pad(j + 1)}</button>`).join('')}</div></div>
+          <div class="sp-hero"><b class="sp-no">${pad(i + 1)}</b><span class="sp-code">${d.code} / ${pad(D.length)}</span><h2 class="sp-name${isLat(d.name) ? ' lat' : ''}">${d.name}</h2></div>
+          <p class="sp-full"><i></i>${d.full}</p>
+          <p class="sp-tag">${d.tagline}</p>
+          <div class="sp-req"><h3>${d.reqTitle}</h3><ol>${d.reqs.map((r, k) => `<li><span>${pad(k + 1)}</span>${r}</li>`).join('')}</ol></div>
+          <button class="sp-go" data-apply="${i}"><span>投这个方向</span>${ARROW}</button>
+        </div><i class="sp-shade"></i>
+      </section>`).join('')}</div>
+    <section class="toc" data-run="目录">
+      <div class="lab"><b>目录</b><span>CONTENTS</span></div>
+      <ol>${RDC.stages.map((s, i) => `<li class="rv" style="--i:${i}"><small>P.${pad(i + 1)}</small><b><span>${s}</span></b><i class="lead"></i><em>${EN[i] || ''}</em></li>`).join('')}
+        <li class="rv fin" style="--i:${RDC.stages.length}"><small>COVER</small><b><span>录取</span></b><i class="lead"></i><em>封面人物</em></li></ol>
+    </section>
+    <section class="end" data-run="封底">
+      <div class="lab"><b>封底</b><span>BACK COVER</span></div>
+      <h2 class="end-s rv">${['You', 'build it,', 'You', 'run it'].map((l, i) => `<span class="ln"><span style="--i:${i}">${l}</span></span>`).join('')}</h2>
+      <div class="end-b"><div class="end-c">${barcode(23)}RDC 招新特刊<br>2001 → 今</div>
+        <button class="disc" data-apply aria-label="开始报名">${ring('开始报名 · START · 开始报名 · START · ', 80)}<span><b>报名</b>${ARROW}</span></button></div>
+    </section>`;
+
+    const sc = v;
+    const R = $$('.cv-rdc span', v), zx = $('.cv-zx', v), disc = $('.cv-disc', v), yr = $('.yr', v), about = $('.about', v);
+    const mqa = $('.mq-a > div', v), mqb = $('.mq-b > div', v), feats = $('.feats', v);
+    const sps = $$('.sp', v).map((el) => ({ el, inner: $('.sp-in', el), shade: $('.sp-shade', el), no: $('.sp-no', el), name: $('.sp-name', el), n: 0, h: 0 }));
+    const secs = $$('[data-run]', v);
+    let H = 0, W = 0, yrW = 0, aW = 0, bW = 0;
+    function measure() {
+      H = sc.clientHeight; W = sc.clientWidth;
+      v.style.setProperty('--H', H + 'px');
+      $$('.sl', v).forEach(splitLines);
+      let acc = feats.offsetTop;
+      sps.forEach((s) => { s.h = s.el.offsetHeight; s.n = acc; acc += s.h; s.el.style.top = Math.min(0, H - s.h) + 'px'; s.el._n = s.n; });
+      yrW = yr.offsetWidth; aW = mqa.scrollWidth / 6; bW = mqb.scrollWidth / 4;
+    }
+    const t0 = performance.now();
+    function draw(now) {
+      const y = sc.scrollTop, t = STILL ? 0 : (now - t0) / 1000;
+      if (y < H * 1.3) {
+        R[0].style.transform = `translate3d(${-y * .22}px,0,0)`;
+        R[1].style.transform = `translate3d(0,${y * .12}px,0)`;
+        R[2].style.transform = `translate3d(${y * .26}px,0,0)`;
+        zx.style.transform = `translate3d(${y * .34}px,0,0)`;
+        disc.style.transform = `translate3d(${-y * .3}px,${y * .2}px,0) scale(${1 + y / H * 1.1})`;
+      }
+      mqa.style.transform = `translate3d(${-((t * 34 + y * .8) % aW)}px,0,0)`;
+      mqb.style.transform = `translate3d(${-bW + ((t * 22 + y * .6) % bW)}px,0,0)`;
+      const ap = clamp((H - (about.offsetTop - y)) / (H + about.offsetHeight), 0, 1);
+      yr.style.transform = `translate3d(${W * .8 + (-(yrW - W * .2) - W * .8) * ap}px,0,0)`;
+      sps.forEach((s, i) => {
+        if (y < s.n - H * 1.2 || y > s.n + s.h + H * .2) return;
+        const e = clamp((s.n - y) / H, 0, 1);
+        const c = i < sps.length - 1 ? clamp((y - (s.n + s.h - H)) / H, 0, 1) : 0;
+        s.no.style.transform = `translate3d(${e * 55}%,0,0)`;
+        s.name.style.transform = `translate3d(${-e * 34}%,0,0)`;
+        s.inner.style.transform = c ? `translate3d(0,${-c * 46}px,0) scale(${1 - c * .06})` : '';
+        s.shade.style.opacity = c * .55;
+      });
+      let run = '封面';
+      secs.forEach((s) => { const top = (s._n !== undefined ? s._n : s.offsetTop) - y; if (top < H * .45) run = s.dataset.run; });
+      setRun(run);
+      reveal(sc);
+    }
+    function loop(now) { if (!v.isConnected) return; if (S.view === 'pre') draw(now); requestAnimationFrame(loop); }
+    const onResize = () => { if (!v.isConnected) { window.removeEventListener('resize', onResize); return; } measure(); };
+    window.addEventListener('resize', onResize);
+    measure();
+    if (opt && opt.back && S.preY) sc.scrollTop = S.preY;
+    else if (qs.has('y')) sc.scrollTop = Number(qs.get('y'));
+    draw(performance.now());
+    requestAnimationFrame(loop);
+
+    v.addEventListener('click', (e) => {
+      const j = e.target.closest('.sp-idx button');
+      if (j) { sc.scrollTo({ top: sps[Number(j.dataset.j)].n + 1, behavior: STILL ? 'auto' : 'smooth' }); return; }
+      const a = e.target.closest('[data-apply]');
+      if (a) { S.preY = sc.scrollTop; startApply(a.dataset.apply === '' ? null : Number(a.dataset.apply)); }
+    });
+  }
+  function startApply(dir) {
+    S.form = RDC.emptyUser(); S.step = 0;
+    if (dir !== null && !isNaN(dir)) S.form.dir = dir;
+    go('apply', { turn: 1 });
+  }
+
+  /* ---------- 报名页：投稿单 ---------- */
+  const NEED = [[], ['name', 'sex'], ['sid', 'phone'], ['academy', 'klass'], ['intro'], []];
+  const HINT = Object.assign({ sex: '选一下性别', academy: '选一下学院', klass: '选一下班级', intro: '写几句自我介绍' }, RDC.hints);
+  const LAST = 5;
+  const CARET = '<svg viewBox="0 0 18 12"><path d="M1 2l8 8 8-8"/></svg>';
+  const fit = (text, max, room) => { const n = Array.from(text).reduce((a, c) => a + (c.charCodeAt(0) < 256 ? .56 : 1), 0); return Math.min(max, Math.floor(room / Math.max(n, 1))); };
+
+  const STEP = [
+    (f) => `<h2 class="ap-s">我想去<span class="roll"><span class="${isLat(D[f.dir].name) ? 'lat' : ''}">${D[f.dir].name}</span></span>组。</h2>
+      <ul class="dirs">${D.map((d, i) => `<li><button data-i="${i}" class="${i === f.dir ? 'on' : ''}"><small>${pad(i + 1)}</small><b class="${isLat(d.name) ? 'lat' : ''}">${d.name}</b><span>${d.full}</span><i></i></button></li>`).join('')}</ul>`,
+    (f) => `<h2 class="ap-s">我叫</h2>
+      <div class="bl" data-f="name"><input id="fName" maxlength="20" placeholder="名字" autocomplete="off" value="${esc(f.name)}"><span class="pu">，</span></div>
+      <p class="note" data-n="name"></p>
+      <div class="sexes" data-f="sex">${SEX.map((t, i) => `<button data-v="${i}" class="${f.sex === i ? 'on' : ''}">${t}</button>`).join('')}<span>生。</span></div>
+      <p class="note" data-n="sex"></p>`,
+    (f) => `<h2 class="ap-s">学号</h2>
+      <div class="comb" data-f="sid" style="--n:10;--fs:42"><input inputmode="numeric" pattern="[0-9]*" maxlength="10" autocomplete="off" aria-label="学号"><div class="cells"></div></div>
+      <p class="note" data-n="sid"></p>
+      <h2 class="ap-s sm">手机</h2>
+      <div class="comb" data-f="phone" style="--n:11;--fs:38"><input inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" aria-label="手机号"><div class="cells"></div></div>
+      <p class="note" data-n="phone"></p>`,
+    () => `<h2 class="ap-s">我来自</h2>
+      <button class="pick" data-f="academy"><b></b>${CARET}</button>
+      <p class="note" data-n="academy"></p>
+      <h2 class="ap-s sm">的</h2>
+      <button class="pick" data-f="klass"><b></b>${CARET}</button>
+      <p class="note" data-n="klass"></p>`,
+    (f) => `<div class="ap-row"><h2 class="ap-s">自我介绍</h2><div class="cnt"><b>${odo('000')}</b> / 300</div></div>
+      <div class="ms" data-f="intro"><textarea maxlength="300" placeholder="写几句，让我们认识你">${esc(f.intro)}</textarea></div>
+      <p class="note" data-n="intro"></p>`,
+    (f) => { const d = D[f.dir]; return `<div class="proof">${REG('r1')}${REG('r2')}
+      <div class="pf-in">
+        <div class="pf-head"><span>RDC 招新特刊 · 投稿单</span><span>清样</span></div>
+        <button class="pf-name" data-step="1" style="font-size:calc(var(--u) * ${fit(f.name, 92, 250)})">${esc(f.name)}<small>${SEX[f.sex] || ''}</small></button>
+        <button class="pf-dir" data-step="0">想去<b>${d.name}</b>组<small>${d.full}</small></button>
+        <button class="pf-rows" data-step="2"><div><span>学号</span><b>${esc(f.sid)}</b></div><div><span>手机</span><b>${esc(f.phone)}</b></div></button>
+        <button class="pf-rows zh" data-step="3"><div><span>学院</span><b>${esc(RDC.academies[f.academy] || '')}</b></div><div><span>班级</span><b>${esc(f.klass)}</b></div></button>
+        <button class="pf-intro" data-step="4"><span>自我介绍</span><p>${esc(f.intro)}</p></button>
+        <div class="pf-foot">${barcode(Number(String(f.sid).slice(-4)) || 11)}<span>NO. ${esc(f.sid)}</span></div>
+      </div>
+      <i class="scan"></i>
+      <div class="stamp"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="97" stroke-width="5"/><circle cx="100" cy="100" r="60" stroke-width="1.500"/></svg>${ring('RDC 招新特刊 · 已付印 · You build it, You run it · ', 72)}<b>付印</b></div>
+    </div>`; }
+  ];
+
+  function renderApply(v) {
+    v.className = 'view v-apply';
+    app.dataset.tone = '';
+    if (!S.form) S.form = RDC.emptyUser();
+    v.innerHTML = `<div class="ap-prog">${'<i></i>'.repeat(LAST + 1)}</div><b class="ap-no"></b><div class="ap-body"></div><div class="ap-bar"></div>`;
+    v.addEventListener('click', (e) => {
+      if (e.target.closest('.ap-prev')) applyBack();
+      else if (e.target.closest('.ap-next')) applyNext(v);
+    });
+    drawStep(v, 0);
+  }
+  function drawStep(v, dir) {
+    const f = S.form, body = $('.ap-body', v), bar = $('.ap-bar', v);
+    S.step = clamp(S.step, 0, LAST);
+    setMast(`<button class="back" aria-label="返回">${ARROW}</button><div class="mt"><b>投稿单</b><small id="run">P.${S.step + 1} / ${LAST + 1}</small></div>`);
+    $$('.ap-prog i', v).forEach((t, i) => { t.className = i < S.step ? 'dn' : i === S.step ? 'cu' : ''; });
+    $('.ap-no', v).textContent = S.step >= 1 && S.step <= 3 ? S.step + 1 : '';
+    body.className = 'ap-body'; void body.offsetWidth;
+    if (dir) body.classList.add(dir > 0 ? 'in-n' : 'in-p');
+    body.innerHTML = STEP[S.step](f);
+    body.scrollTop = 0;
+    bar.innerHTML = S.step < LAST
+      ? `<button class="ap-prev">${S.step ? '上一页' : '返回'}</button><button class="ap-next"><span>${S.step === LAST - 1 ? '看清样' : '下一页'}</span>${ARROW}</button>`
+      : `<button class="ap-prev">上一页</button><button class="hold"><span>按住付印</span><i><span>按住付印</span></i></button>`;
+    BIND[S.step](v, body, f);
+  }
+  function check(v, step) {
+    const bad = NEED[step].filter((k) => !RDC.rules[k](S.form[k]));
+    $$('.note', v).forEach((n) => { const on = bad.includes(n.dataset.n); n.textContent = on ? HINT[n.dataset.n] : ''; n.classList.toggle('on', on); });
+    bad.forEach((k) => { const e = $(`[data-f="${k}"]`, v); if (e) { e.classList.remove('bad'); void e.offsetWidth; e.classList.add('bad'); } });
+    return !bad.length;
+  }
+  function clearNote(v, k) { const n = $(`.note[data-n="${k}"]`, v); if (n && n.classList.contains('on') && RDC.rules[k](S.form[k])) { n.textContent = ''; n.classList.remove('on'); } }
+  function applyNext(v) {
+    if (S.step === 1) S.form.name = S.form.name.trim();
+    if (!check(v, S.step)) return;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    S.step++; drawStep(v, 1);
+  }
+  function applyBack() {
+    const v = $('.v-apply:not(.leaf)', stage);
+    if (!v || v.classList.contains('lock')) return;
+    if (S.step > 0) { S.step--; drawStep(v, -1); } else go('pre', { back: 1 });
+  }
+
+  const BIND = [
+    (v, body, f) => {
+      const roll = $('.roll', body);
+      $('.dirs', body).addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        const i = Number(b.dataset.i); if (i === f.dir) return;
+        f.dir = i;
+        $$('.dirs button', body).forEach((x) => x.classList.toggle('on', x === b));
+        const old = roll.lastElementChild, nw = document.createElement('span');
+        nw.textContent = D[i].name; if (isLat(D[i].name)) nw.className = 'lat';
+        $$('span', roll).forEach((s) => { if (s !== old) s.remove(); });
+        roll.appendChild(nw);
+        if (STILL || !old.animate) { old.remove(); return; }
+        const kf = [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], o = { duration: 460, easing: 'cubic-bezier(.3,.9,.2,1)' };
+        nw.animate(kf, o);
+        old.animate(kf, o).onfinish = () => old.remove();
+      });
+    },
+    (v, body, f) => {
+      const inp = $('#fName', body);
+      const size = () => { inp.style.fontSize = `calc(var(--u) * ${fit(inp.value || '名字', 96, 286)})`; };
+      size();
+      inp.addEventListener('input', () => { f.name = inp.value; size(); clearNote(v, 'name'); });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) applyNext(v); });
+      $('.sexes', body).addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        f.sex = Number(b.dataset.v);
+        $$('.sexes button', body).forEach((x) => x.classList.toggle('on', x === b));
+        clearNote(v, 'sex');
+      });
+    },
+    (v, body, f) => {
+      const make = (key, n, done) => {
+        const root = $(`.comb[data-f="${key}"]`, body), inp = $('input', root), cells = $('.cells', root);
+        const paint = (pop) => { const val = f[key]; cells.innerHTML = Array.from({ length: n }, (_, i) => `<i class="c${i < val.length ? ' f' : ''}${i === Math.min(val.length, n - 1) ? ' cur' : ''}${i === pop ? ' pop' : ''}"><b>${val[i] || ''}</b></i>`).join(''); };
+        inp.value = f[key];
+        inp.addEventListener('input', () => {
+          const old = f[key].length, val = inp.value.replace(/\D/g, '').slice(0, n);
+          inp.value = val; f[key] = val; paint(val.length > old ? val.length - 1 : -1); clearNote(v, key);
+          if (val.length === n && old < n && done) done();
+        });
+        inp.addEventListener('focus', () => root.classList.add('focus'));
+        inp.addEventListener('blur', () => root.classList.remove('focus'));
+        paint(-1);
+        return inp;
+      };
+      const phone = make('phone', 11);
+      make('sid', 10, () => { if (!f.phone) phone.focus(); });
+    },
+    (v, body, f) => {
+      const a = $('.pick[data-f="academy"]', body), k = $('.pick[data-f="klass"]', body);
+      const paint = () => {
+        const an = f.academy === null ? '' : RDC.academies[f.academy];
+        a.classList.toggle('ph', !an); $('b', a).textContent = an || '学院'; $('b', a).style.fontSize = `calc(var(--u) * ${fit(an || '学院', 44, 290)})`;
+        k.classList.toggle('ph', !f.klass); k.classList.toggle('off', !an); $('b', k).textContent = f.klass || '班级'; $('b', k).style.fontSize = `calc(var(--u) * ${fit(f.klass || '班级', 44, 290)})`;
+      };
+      const pickClass = () => {
+        if (f.academy === null) { check(v, 3); return; }
+        RDCUI.sheet('选班级', (RDC.classes[f.academy] || []).map((c) => ({ label: c, value: c })), f.klass).then((val) => { if (val === undefined) return; f.klass = val; paint(); clearNote(v, 'klass'); });
+      };
+      a.onclick = () => RDCUI.sheet('选学院', RDC.academies.map((n, i) => ({ label: n, value: i })), f.academy).then((val) => {
+        if (val === undefined) return;
+        if (val !== f.academy) { f.academy = val; f.klass = ''; }
+        paint(); clearNote(v, 'academy');
+        if (!f.klass) setTimeout(() => { if (S.view === 'apply' && S.step === 3 && body.isConnected && !$('.sheet-mask')) pickClass(); }, 320);
+      });
+      k.onclick = pickClass;
+      paint();
+    },
+    (v, body, f) => {
+      const ta = $('textarea', body), cnt = $('.cnt', body);
+      const paint = () => { const n = f.intro.length; setOdo(cnt, String(n).padStart(3, '0')); cnt.classList.toggle('hot', n >= 280); };
+      ta.addEventListener('input', () => { if (ta.value.length > 300) ta.value = ta.value.slice(0, 300); f.intro = ta.value; paint(); clearNote(v, 'intro'); });
+      requestAnimationFrame(paint);
+      if (STILL) paint();
+    },
+    (v, body, f) => {
+      const proof = $('.proof', body), btn = $('.hold', v);
+      body.addEventListener('click', (e) => { const b = e.target.closest('[data-step]'); if (b) { S.step = Number(b.dataset.step); drawStep(v, -1); } });
+      let raf = 0, t0 = 0, done = false, holding = false;
+      const set = (p) => { btn.style.setProperty('--p', p); proof.style.setProperty('--off', ((1 - p) * 10).toFixed(2)); };
+      const tick = (now) => { const p = Math.min(1, (now - t0) / 950); set(p); if (p >= 1) { finish(); return; } raf = requestAnimationFrame(tick); };
+      const down = (e) => {
+        if (done || holding) return;
+        e.preventDefault();
+        const bad = NEED.findIndex((ks) => ks.some((k) => !RDC.rules[k](f[k])));
+        if (bad >= 0) { S.step = bad; drawStep(v, -1); check(v, bad); return; }
+        holding = true; t0 = performance.now();
+        proof.classList.add('ing'); btn.classList.add('ing');
+        try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+        raf = requestAnimationFrame(tick);
+      };
+      const up = () => {
+        if (done || !holding) return;
+        holding = false; cancelAnimationFrame(raf);
+        proof.classList.remove('ing'); btn.classList.remove('ing'); set(0);
+        if (performance.now() - t0 < 400) RDCUI.toast('按住别松手');
+      };
+      btn.addEventListener('pointerdown', down);
+      ['pointerup', 'pointercancel'].forEach((n) => btn.addEventListener(n, up));
+      btn.addEventListener('contextmenu', (e) => e.preventDefault());
+      btn.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !done && !holding) { e.preventDefault(); t0 = performance.now() - 950; holding = true; finish(); } });
+      function finish() {
+        done = true; holding = false; set(1);
+        proof.classList.remove('ing'); btn.classList.remove('ing'); btn.classList.add('ok');
+        $$('span', btn).forEach((x) => { x.textContent = '已付印'; });
+        v.classList.add('lock'); proof.classList.add('printed');
+        setTimeout(() => {
+          if (!v.isConnected || S.view !== 'apply') return;
+          S.user = Object.assign({}, f); S.progress = 1; S.form = null;
+          go('post', { turn: 1 });
+        }, STILL ? 0 : 1900);
+      }
+    }
+  ];
+
+  /* ---------- 报名后首页 ---------- */
+  function stripHTML(st) {
+    return `<ol class="strip">${RDC.stages.map((s, i) => {
+      const k = st.state === 'done' || i < st.step ? 'dn' : i > st.step ? 'ft' : st.state === 'failed' ? 'fl' : 'cu';
+      return `<li class="${k}" style="--i:${i}"><small>P.${pad(i + 1)}<em>${k === 'dn' ? '✓' : k === 'fl' ? '✕' : ''}</em></small><b>${s}</b></li>`;
+    }).join('')}</ol>`;
+  }
+  function renderPost(v) {
+    const u = S.user, p = S.progress, st = RDC.stageOf(p), d = D[u.dir] || D[0];
+    const msg = esc(RDC.messages[p] || '');
+    const top = `<div class="po-top"><p><b>${esc(u.name)}</b><span>${d.name}</span></p><button class="po-me">投稿单${ARROW}</button></div>`;
+    v.className = 'view v-post' + (st.state === 'done' ? ' acc' : '');
+    app.dataset.tone = st.state === 'done' ? 'acc' : '';
+    v.scrollTop = 0;
+
+    if (st.state === 'done') {
+      setMast(mastHome('封面人物'));
+      const chars = Array.from(u.name);
+      v.innerHTML = `<div class="po cs"><div class="cs-burst"></div>
+        <div class="po-top"><p>COVER STAR<b>封面人物</b></p><button class="po-me">投稿单${ARROW}</button></div>
+        <div class="cs-rdc"><span>RDC</span></div>
+        <h1 class="cs-name" style="--fs:${Math.min(178, Math.floor(336 / chars.length))}">${chars.map((c, i) => `<span class="ch" style="--i:${i}"><i>${esc(c)}</i></span>`).join('')}</h1>
+        <div class="cs-dir"><b>${d.name}</b><span>${d.full}</span></div>
+        <p class="cs-msg">${msg}</p>
+        ${stripHTML(st)}
+        <div class="cs-foot"><div>${barcode(Number(String(u.sid).slice(-4)) || 5)}ISSUE 2001 → 今<br>NO. ${esc(u.sid)}</div><div class="seal">${ring('已录取 · WELCOME · 已录取 · WELCOME · ', 78)}<b>录取</b></div></div>
+      </div>`;
+      const host = $('.cs-burst', v), page = $('.cs', v);
+      page.addEventListener('click', (e) => { if (e.target.closest('button')) return; const r = page.getBoundingClientRect(); burst(host, e.clientX - r.left, e.clientY - r.top, 26); });
+      setTimeout(() => { if (v.isConnected) burst(host, v.clientWidth / 2, 250, 44); }, 650);
+    } else if (st.state === 'failed') {
+      setMast(mastHome('关于你的一页'));
+      v.innerHTML = `<div class="po">${top}${stripHTML(st)}
+        <div class="fin-c"><div class="fin-w">完</div><i class="fin-r"></i><p class="fin-m">${msg}</p><p class="fin-d">${esc(RDC.details[p] || '')}</p><i class="fin-e"></i></div>
+      </div>`;
+    } else {
+      setMast(mastHome(`P.${pad(st.step + 1)} · 关于你的一页`));
+      const name = RDC.stages[st.step], chars = Array.from(name);
+      let mid;
+      if (st.state === 'reserved') {
+        const slot = RDC.sample.slot, m = /(\d+)\s*月\s*(\d+)\s*日\s*(\d{1,2}:\d{2})/.exec(slot);
+        if (m) {
+          const day = RDC.sample.days.find((x) => x.date.replace(/\s/g, '') === `${m[1]}月${m[2]}日`);
+          mid = `<div class="po-date"><div><span class="tg"><i></i>已预约</span><b>${m[1]}.${m[2]}</b></div><div><em>${day ? day.week : ''}</em><strong>${m[3]}</strong></div></div>`;
+        } else mid = `<div class="po-date raw"><div><span class="tg"><i></i>已预约</span><b>${esc(slot)}</b></div></div>`;
+      } else mid = `<div class="po-wait">待预约<i></i></div>`;
+      v.innerHTML = `<div class="po">${top}${stripHTML(st)}
+        <div class="giant g${chars.length > 2 ? 4 : 2}"><b class="gn">${st.step + 1}</b><h1>${chars.map((c, i) => `<span class="ch" style="--i:${i}"><i>${c}</i></span>`).join('')}</h1><span class="gv">当前阶段 · P.${pad(st.step + 1)}</span></div>
+        ${mid}
+        <p class="po-msg"><i>消息</i><span>${msg}</span></p>
+        <button class="po-cta${st.state === 'reserved' ? ' sec' : ''}"><span>${st.state === 'reserved' ? '改时间' : '去预约'}</span>${ARROW}</button>
+      </div>`;
+      $('.po-cta', v).onclick = () => RDCUI.toast('预约页还没做');
+    }
+    $('.po-me', v).onclick = openSlip;
+  }
+  function burst(host, x, y, n) {
+    if (STILL || !host.animate) return;
+    const G = ['R', 'D', 'C', '●', '■', '＋', 'R', 'D', 'C', '2001', '录', '取', '▲'];
+    const F = ['var(--grot)', 'var(--song)', 'var(--serif)'];
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span');
+      s.className = 'bit'; s.textContent = G[Math.floor(Math.random() * G.length)];
+      s.style.cssText = `left:${x}px;top:${y}px;font-size:${14 + Math.random() * 46}px;color:${Math.random() < .5 ? 'var(--ink)' : 'var(--paper)'};font-family:${F[i % 3]}`;
+      host.appendChild(s);
+      const a = Math.random() * Math.PI * 2, dist = 80 + Math.random() * 250, dx = Math.cos(a) * dist, dy = Math.sin(a) * dist - 90, r = (Math.random() - .5) * 540;
+      s.animate([
+        { transform: 'translate(-50%,-50%) scale(.2) rotate(0deg)', opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1) rotate(${r}deg)`, opacity: 1, offset: .55 },
+        { transform: `translate(calc(-50% + ${dx * 1.15}px),calc(-50% + ${dy + 220}px)) scale(.9) rotate(${r * 1.5}deg)`, opacity: 0 }
+      ], { duration: 1400 + Math.random() * 900, easing: 'cubic-bezier(.15,.7,.35,1)' }).onfinish = () => s.remove();
+    }
+  }
+  function openSlip() {
+    const u = S.user, d = D[u.dir] || D[0];
+    const rows = [['方向', d.full], ['姓名', u.name], ['性别', SEX[u.sex] || ''], ['学号', u.sid, 1], ['手机', u.phone, 1], ['学院', RDC.academies[u.academy] || ''], ['班级', u.klass], ['自我介绍', u.intro]];
+    const m = document.createElement('div');
+    m.className = 'slip-mask';
+    m.innerHTML = `<div class="slip"><div class="slip-h"><b>投稿单</b><button>合上</button></div><dl>${rows.map(([k, val, n]) => `<dt>${k}</dt><dd class="${n ? 'n' : ''}">${esc(val)}</dd>`).join('')}</dl></div>`;
+    document.body.appendChild(m);
+    requestAnimationFrame(() => m.classList.add('show'));
+    const close = () => { m.classList.remove('show'); setTimeout(() => m.remove(), 360); };
+    m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('.slip-h button')) close(); });
+  }
+
+  /* ---------- 切换 ---------- */
+  const VIEWS = { pre: renderPre, apply: renderApply, post: renderPost };
+  function go(name, opt) {
+    opt = opt || {};
+    if (name === 'post' && !S.user) name = 'pre';
+    $$('.sheet-mask,.slip-mask').forEach((m) => m.remove());
+    const all = $$('.view', stage), old = all[0];
+    all.slice(1).forEach((x) => x.remove());
+    const v = document.createElement('div');
+    S.view = name; S.at = performance.now();
+    app.dataset.view = name;
+    stage.insertBefore(v, stage.firstChild);
+    VIEWS[name](v, opt);
+    if (old) {
+      if (STILL || !(opt.turn || opt.back)) old.remove();
+      else if (opt.back) { v.classList.add('leaf-in'); setTimeout(() => { old.remove(); v.classList.remove('leaf-in'); }, 820); }
+      else { old.classList.add('leaf'); setTimeout(() => old.remove(), 920); }
+    }
+    notify(name);
+    if (parent !== window) parent.postMessage({ rdcProgress: S.progress }, '*');
+  }
+  function wipe(fn) {
+    if (STILL) { fn(); return; }
+    wipeEl.classList.remove('run'); void wipeEl.offsetWidth; wipeEl.classList.add('run');
+    setTimeout(fn, 400);
+  }
+  const sampleUser = () => { S.user = Object.assign({}, RDC.sample.user); S.progress = RDC.sample.progress; };
+  const reset = () => { S.user = null; S.progress = 0; S.form = null; S.step = 0; S.preY = 0; };
+
+  const notify = RDCUI.connect((view) => {
+    if (!['pre', 'apply', 'post'].includes(view)) return;
+    if (view === 'pre') { reset(); go('pre', { turn: S.view !== 'pre' }); return; }
+    if (view === 'apply') { reset(); S.form = RDC.emptyUser(); go('apply', { turn: S.view !== 'apply' }); return; }
+    if (!S.user) sampleUser();
+    if (S.view !== 'post') go('post', { turn: 1 });
+  }, (p) => {
+    p = clamp(Math.round(Number(p)) || 1, 1, 10);
+    const had = !!S.user;
+    if (had && p === S.progress && S.view === 'post') return;
+    if (!had) sampleUser();
+    S.progress = p;
+    if (S.view !== 'post') { go('post', { turn: 1 }); return; }
+    const cur = $('.v-post:not(.leaf)', stage);
+    const redo = () => { if (cur.isConnected && S.view === 'post') { renderPost(cur); if (parent !== window) parent.postMessage({ rdcProgress: S.progress }, '*'); } };
+    if (performance.now() - S.at < 350) redo(); else wipe(redo);
+  });
+
+  mast.addEventListener('click', (e) => { if (e.target.closest('.back')) applyBack(); });
+  foot.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab !== 'home') { RDCUI.toast('这一页还没做'); return; }
+    const want = S.user ? 'post' : 'pre';
+    if (S.view === want) { const cur = $('.view:not(.leaf)', stage); if (cur) cur.scrollTo({ top: 0, behavior: STILL ? 'auto' : 'smooth' }); } else go(want, { turn: 1 });
+  });
+  $('#footCode').innerHTML = barcode(2001);
+
+  const first = location.hash.slice(1);
+  if (first === 'post') { sampleUser(); if (qs.has('progress')) S.progress = clamp(Number(qs.get('progress')) || 1, 1, 10); }
+  if (first === 'apply') { S.form = RDC.emptyUser(); if (qs.has('step')) { S.form = Object.assign({}, RDC.sample.user); S.step = clamp(Number(qs.get('step')) || 0, 0, LAST); } }
+  go(VIEWS[first] ? first : 'pre');
+})();
+</script>
+</body>
+</html>
