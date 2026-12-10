@@ -66,7 +66,8 @@ figcaption { color: #9AA0B4; }
     { key: 'space', name: 'A 太空', full: 'A 太空版 · 星图', light: false },
     { key: 'light', name: 'B 通行证', full: 'B 浅色版 · 通行证', light: true, more: true },
     { key: 'mag', name: 'C 杂志', full: 'C 杂志特刊版 · 大字排版', light: true },
-    { key: 'desk', name: 'D 桌面', full: 'D 复古桌面版 · 老电脑桌面', light: false }
+    { key: 'desk', name: 'D 桌面', full: 'D 复古桌面版 · 老电脑桌面', light: false },
+    { key: 'office', name: 'E 办公', full: 'E 简约办公版 · 工作台', light: true }
   ];
   const stage = document.getElementById('stage');
   const ab = document.getElementById('ab');
@@ -95,7 +96,7 @@ figcaption { color: #9AA0B4; }
 
   // 屏幕放得下几台就显示几台；recent 记着最近点过的版本，最新的排最前
   const want = new URLSearchParams(location.search).get('v');
-  let recent = [2, 3, 1, 0];
+  let recent = [4, 2, 3, 1, 0];
   const first = VERSIONS.findIndex((v) => v.key === want);
   if (first >= 0) recent = [first].concat(recent.filter((i) => i !== first));
   let shown = [];
