@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>F 一栋小楼</title>
+<script src="../shared/school.js"></script><script src="../shared/data.js"></script><script src="../shared/ui.js"></script><script src="layers.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink: #17332C; --sub: #50665E; --soft: #EDF2EE; --line: #DCE5DF; --lit: #FFCB5C; --deep: #1F4D42; --bad: #B3401F;
+  --num: "DIN Alternate", "Helvetica Neue", "PingFang SC", sans-serif;
+  --out: cubic-bezier(.2, .8, .2, 1); --spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+html, body { height: 100%; overflow: hidden; background: #C9DDD4; }
+body { color: var(--ink); font: 15px/1.5 "PingFang SC", -apple-system, "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input, textarea { font: inherit; color: inherit; background: none; border: 0; outline: 0; -webkit-user-select: text; user-select: text; }
+:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+input:focus-visible, textarea:focus-visible { outline: 0; }
+svg { display: block; }
+#app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; overflow: clip; background: radial-gradient(74% 34% at 50% 37%, rgba(255, 248, 226, .96), rgba(255, 240, 206, .45) 55%, transparent 82%), linear-gradient(180deg, #9CC7C6 0, #BCDACF 24%, #E3E8CE 46%, #F4DDB2 68%); }
+
+/* ---------- 天空和小楼 ---------- */
+.cloud { position: absolute; left: 0; width: 150px; height: 26px; border-radius: 50%; background: #fff; opacity: .34; filter: blur(9px); animation: drift 70s linear infinite; }
+.cloud + .cloud { width: 110px; height: 20px; opacity: .26; animation-duration: 96s; animation-delay: -40s; }
+@keyframes drift { from { transform: translateX(-170px); } to { transform: translateX(500px); } }
+#stage { position: absolute; inset: 0; }
+#stage, #marks { transition: opacity 400ms ease; }
+.empty #stage, .empty #marks { opacity: 0; }
+#cam { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.ly { position: absolute; left: 0; top: 0; width: 0; height: 0; isolation: isolate; transition: transform 760ms var(--out), opacity 420ms ease, filter 500ms ease; }
+.ly img { position: absolute; max-width: none; opacity: 0; transition: opacity 340ms ease; pointer-events: none; -webkit-user-drag: none; }
+.ly img.on { opacity: 1; }
+.ly.up { transform: translateY(-260px); opacity: 0; transition-timing-function: cubic-bezier(.5, 0, .75, .3), ease, ease; }
+.dim .ly:not(.live) { filter: brightness(.9) saturate(.94); }
+.glow { position: absolute; width: 520px; height: 320px; margin: -160px 0 0 -260px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 205, 100, .55), rgba(255, 190, 80, .2) 45%, transparent); opacity: 0; transition: opacity 600ms ease; pointer-events: none; }
+.glow.on { opacity: 1; }
+#marks { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+#marks > * { position: absolute; left: 0; top: 0; }
+
+/* 门牌：看上去 34 高，手指能点的范围 46 高 */
+.pin { opacity: 0; transition: opacity 220ms ease; }
+.pin.show { opacity: 1; pointer-events: auto; }
+.pin span { position: absolute; left: 0; top: 7px; transform: translateX(calc(-50% + var(--dx, 0px))); display: flex; align-items: center; height: 34px; padding: 0 13px; border-radius: 17px; background: #fff; font-size: 16px; font-weight: 600; white-space: nowrap; box-shadow: 0 0 0 .5px rgba(23, 51, 44, .08), 0 6px 14px -4px rgba(30, 52, 46, .42); transition: background 220ms ease, box-shadow 220ms ease; }
+.pin span::before { content: ""; position: absolute; left: calc(50% - var(--dx, 0px)); top: -4px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 2.5px; background: inherit; transform: rotate(45deg); }
+.pin span::after { content: ""; position: absolute; inset: -6px -3px; }
+.pin.on span { background: var(--lit); box-shadow: 0 0 18px 2px rgba(255, 196, 70, .75), 0 6px 12px -4px rgba(170, 105, 5, .5); }
+.pin.pop span { animation: pop 420ms var(--spring); }
+@keyframes pop { from { transform: translateX(calc(-50% + var(--dx, 0px))) scale(.7); } }
+.pin:focus-visible { outline: 0; } .pin:focus-visible span { outline: 2px solid var(--deep); outline-offset: 2px; }
+.pin svg { width: 18px; height: 18px; margin: 0 -6px 0 1px; fill: none; stroke: var(--sub); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tight .pin.door span { height: 28px; padding: 0 9px; font-size: 14px; }
+.tight .pin.door span::after { inset: -8px -5px; }
+/* 楼层名 */
+.lab { opacity: 0; transition: opacity 300ms ease; white-space: nowrap; }
+.lab.show { opacity: 1; }
+.crowd .lab.show:not(.cur) { opacity: 0; }
+.lab span { position: absolute; left: 6px; top: -10px; display: flex; align-items: center; height: 20px; font-size: 13.5px; font-weight: 500; }
+.lab span::before { content: ""; width: 11px; border-top: 1.2px solid currentColor; opacity: .45; margin-right: 5px; }
+.lab.pass span::before { display: none; }
+.lab svg { width: 13px; height: 13px; margin-right: 3px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.lab.cur span { left: 9px; top: -16px; height: 32px; padding: 0 10px; border-radius: 16px; background: var(--lit); font-size: 15px; font-weight: 600; box-shadow: 0 0 18px 2px rgba(255, 196, 70, .75), 0 6px 12px -4px rgba(170, 105, 5, .5); }
+.lab.cur span::before { position: absolute; left: -1px; top: 10.5px; width: 11px; height: 11px; margin: 0; border: 0; border-radius: 2.5px; background: inherit; opacity: 1; transform: rotate(45deg); }
+.lab.cur.off span { background: #E4E8E4; color: var(--sub); box-shadow: 0 6px 12px -6px rgba(30, 52, 46, .4); }
+.lab.cur.show span { animation: labIn 460ms var(--spring); }
+@keyframes labIn { from { transform: scale(.6); } }
+
+/* ---------- 顶栏 ---------- */
+.nav { position: absolute; left: 20px; right: 104px; top: 48px; height: 32px; display: flex; align-items: center; font-size: 18px; font-weight: 600; letter-spacing: .2px; z-index: 6; }
+.nav button { display: none; width: 44px; height: 44px; margin: 0 -8px 0 -14px; }
+.nav.sub button { display: grid; place-items: center; }
+.nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.who { position: absolute; left: 20px; top: 82px; font-size: 13px; line-height: 18px; z-index: 2; color: #25443B; transition: opacity 240ms ease; }
+.who.hide { opacity: 0; }
+
+/* ---------- 下半屏的面板 ---------- */
+.pn { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 96px); display: flex; flex-direction: column; background: #fff; border-radius: 28px 28px 0 0; padding: 22px 20px 34px; box-shadow: 0 -10px 30px -12px rgba(60, 60, 30, .2); z-index: 5; transform: translateY(104%); visibility: hidden; transition: transform 360ms cubic-bezier(.5, 0, .8, .4), visibility 0s 360ms; }
+.pn.on { transform: none; visibility: visible; transition: transform 560ms var(--out), visibility 0s; }
+.old * { animation: none !important; }
+.now, .now * { transition: none !important; animation: none !important; }
+.go { flex: none; position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; border-radius: 17px; background: linear-gradient(180deg, #28594C, #1B4439); color: #fff; font-size: 18px; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 12px 22px -12px rgba(20, 60, 50, .8); transition: transform 240ms var(--spring), background 200ms ease; }
+.go:active, .alt:active, .wn button:active, .pin:active span { filter: brightness(.95); }
+.go:active { transform: scale(.98); }
+.go em { font: 700 21px var(--num); margin-left: 7px; }
+.go.wait { background: #DDE6E0; color: var(--sub); box-shadow: none; }
+.go.busy { pointer-events: none; }
+.go.busy > * { opacity: 0; }
+.go.busy::after { content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.alt { height: 54px; border-radius: 17px; background: var(--soft); font-size: 17px; font-weight: 500; }
+h1 { font-size: 28px; line-height: 36px; font-weight: 600; }
+h2 { font-size: 22px; line-height: 30px; font-weight: 600; }
+.hd { position: relative; }
+.hd h2:has(~ .my:not([hidden])) { padding-right: 96px; }
+.my { position: absolute; right: -8px; bottom: -7px; height: 44px; padding: 0 8px; display: flex; align-items: center; font-size: 15px; font-weight: 500; color: var(--deep); }
+.my[hidden] { display: none; }
+.my svg { width: 18px; height: 18px; margin-right: -4px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.say { font-size: 14px; line-height: 20px; font-weight: 600; color: #1D7A55; }
+.lead { font-size: 16px; line-height: 26px; margin-top: 8px; min-height: 52px; }
+.want { font-size: 14px; line-height: 22px; color: var(--sub); margin: 8px 0 20px; min-height: 44px; }
+.txt { animation: txt 320ms var(--out); }
+@keyframes txt { from { opacity: 0; transform: translateY(8px); } }
+#pre.none .want { display: none; } #pre.none .go { display: none; } #pre.none .lead { min-height: 0; margin-bottom: 8px; }
+
+/* 面板站稳了才能点，收起中和提交中的点不动 */
+.pn { pointer-events: none; }
+.pn.on.ready { pointer-events: auto; }
+.locked .pn.on.ready { pointer-events: none; }
+
+/* 报名表 */
+#form { padding-top: 20px; }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -20px; padding: 2px 20px 16px; scrollbar-width: none; }
+.body::-webkit-scrollbar { display: none; }
+.sg { position: relative; display: flex; background: var(--soft); border-radius: 15px; padding: 3px; }
+.sg button { flex: 1; height: 46px; border-radius: 12px; font-size: 16px; color: var(--sub); font-weight: 500; transition: background 200ms ease, color 200ms ease; }
+.sg .on, .sx .on { background: var(--lit); color: var(--ink); font-weight: 600; box-shadow: 0 4px 10px -4px rgba(190, 120, 10, .55); }
+.gr { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 9px; }
+.fd { position: relative; display: block; height: 62px; border-radius: 15px; background: var(--soft); padding: 9px 14px; text-align: left; box-shadow: inset 0 0 0 0 var(--deep); transition: box-shadow 160ms ease, background 160ms ease; }
+.fd:focus-within { box-shadow: inset 0 0 0 2px var(--deep); background: #fff; }
+.fd small { display: block; font-size: 13px; line-height: 18px; color: var(--sub); white-space: nowrap; }
+.fd input { display: block; width: 100%; height: 26px; font: 500 17px/26px "PingFang SC", sans-serif; }
+.fd input.n { font: 700 19px/26px var(--num); }
+.fd b { display: block; font-size: 17px; line-height: 26px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 26px; }
+.fd.empty b, ::placeholder { color: #586B63; font-weight: 400; opacity: 1; }
+.fd svg { position: absolute; right: 12px; top: 19px; width: 24px; height: 24px; fill: none; stroke: var(--sub); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.w { grid-column: 1 / 3; }
+.sx { display: flex; align-items: center; gap: 2px; padding: 5px 5px 5px 14px; }
+.sx small { margin-right: 8px; }
+.sx button { flex: 1; height: 52px; font-size: 17px; border-radius: 11px; color: var(--sub); }
+.ta { height: auto; padding-bottom: 8px; }
+.ta small { display: flex; justify-content: space-between; }
+.ta i { font: 13px var(--num); }
+.ta textarea { display: block; width: 100%; height: 52px; margin-top: 2px; resize: none; font-size: 16px; line-height: 26px; }
+.err small { color: var(--bad); font-weight: 500; }
+.err { background: #FCEFE8; animation: nudge 320ms ease; }
+.sg.err { box-shadow: inset 0 0 0 1.5px #E3A58C; }
+@keyframes nudge { 25% { transform: translateX(-4px); } 60% { transform: translateX(3px); } }
+#form.ro button { pointer-events: none; }
+#form.ro .sg button:not(.on), #form.ro .sx button:not(.on), #form.ro .fd svg, #form.ro .ta i { display: none; }
+#form.ro .fd, #form.ro .sg { background: none; box-shadow: none; padding-left: 0; padding-right: 0; border-radius: 0; }
+#form.ro .fd { border-bottom: 1px solid var(--line); height: auto; min-height: 58px; }
+#form.ro .sg .on, #form.ro .sx .on { flex: none; height: auto; background: none; box-shadow: none; font-size: 17px; line-height: 26px; font-weight: 500; }
+#form.ro .sg .on { font-size: 22px; line-height: 30px; font-weight: 600; }
+#form.ro .sx { display: block; padding-top: 9px; }
+#form.ro .go { display: none; }
+
+/* 选时间 */
+#time { padding-top: 18px; }
+.dy { display: grid; gap: 14px; padding-top: 12px; }
+.dy > div { display: grid; grid-template-columns: 62px 1fr; }
+.dy h3 { font-size: 13px; line-height: 18px; font-weight: 400; color: var(--sub); padding-top: 5px; white-space: nowrap; }
+.dy h3 b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; color: var(--ink); }
+.wn { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.wn button { height: 46px; border-radius: 11px; background: var(--soft); font-size: 13px; line-height: 17px; text-align: center; color: var(--sub); white-space: nowrap; transition: transform 260ms var(--spring), background 180ms ease; }
+.wn b { display: block; font: 700 17px/19px var(--num); color: var(--ink); }
+.wn .few { color: #8A5200; }
+.wn .no { background: none; color: #64746D; cursor: default; } .wn .no b { color: #64746D; font-weight: 400; }
+.wn .mine { background: #DCE9E2; color: var(--deep); font-weight: 600; }
+.wn .on { background: var(--lit); color: var(--ink); transform: scale(1.04); box-shadow: 0 0 0 3px rgba(255, 203, 92, .35), 0 6px 14px -4px rgba(190, 120, 10, .6); }
+
+/* 约好了、没通过、录取 */
+.ok { display: flex; align-items: center; gap: 18px; margin: 10px 0 22px; }
+.ok b { font: 700 72px/70px var(--num); letter-spacing: -1.5px; margin-left: -5px; }
+.ok p { font-size: 20px; line-height: 28px; font-weight: 600; padding-left: 18px; border-left: 2px solid var(--line); }
+.ok span { display: block; font-size: 17px; font-weight: 400; color: var(--sub); }
+.two { display: grid; grid-template-columns: 1fr 116px; gap: 10px; }
+.wait2 { grid-template-columns: 1fr 1fr; }
+.end { font-size: 16px; line-height: 26px; color: var(--sub); margin: 8px 0 22px; }
+.on .ok b { animation: big 620ms var(--out) 180ms backwards; }
+@keyframes big { from { opacity: 0; transform: translateY(26px); } }
+
+.sure { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px 20px 34px; background: #fff; border-radius: 28px 28px 0 0; transform: translateY(100%); transition: transform 360ms var(--out); }
+.mask.on .sure { transform: none; }
+.sure .two { margin-top: 18px; }
+
+/* 学院班级 */
+.mask { position: absolute; inset: 0; z-index: 20; background: rgba(23, 41, 36, .42); opacity: 0; visibility: hidden; transition: opacity 240ms ease, visibility 0s 240ms; }
+.mask.on { opacity: 1; visibility: visible; transition: opacity 240ms ease, visibility 0s; }
+.cls { position: absolute; left: 0; right: 0; bottom: 0; height: 74%; display: flex; flex-direction: column; background: #fff; border-radius: 28px 28px 0 0; transform: translateY(100%); transition: transform 420ms var(--out); overflow: hidden; }
+.mask.on .cls { transform: none; }
+.cls header { flex: none; display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 6px 8px 0 20px; }
+.cls header button { width: 48px; height: 48px; display: grid; place-items: center; }
+.cls header svg { width: 24px; height: 24px; fill: none; stroke: var(--sub); stroke-width: 2.2; stroke-linecap: round; }
+.cls main { flex: 1; min-height: 0; display: grid; grid-template-columns: 138px 1fr; }
+.cls main > div { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 34px; }
+.cls main > div::-webkit-scrollbar { display: none; }
+.aca { background: var(--soft); }
+.aca button { display: block; width: 100%; min-height: 48px; padding: 8px 8px 8px 20px; text-align: left; font-size: 15px; line-height: 20px; color: var(--sub); }
+.aca .on { background: #fff; color: var(--ink); font-weight: 600; }
+.maj { padding: 0 16px 34px; }
+.maj h4 { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--sub); margin: 14px 0 8px; }
+.maj div { display: flex; flex-wrap: wrap; gap: 8px; }
+.maj button { min-width: 56px; min-height: 44px; padding: 8px 12px; line-height: 20px; border-radius: 12px; background: var(--soft); font-size: 16px; font-weight: 500; }
+.maj .on { background: var(--lit); font-weight: 600; }
+
+.toast { position: fixed; left: 50%; top: 104px; z-index: 40; padding: 11px 18px; border-radius: 14px; background: rgba(20, 40, 34, .92); color: #fff; font-size: 15px; white-space: nowrap; transform: translate(-50%, 8px); opacity: 0; transition: opacity 200ms ease, transform 200ms ease; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* 矮屏手机：字和格子收紧，把高度让给楼 */
+@media (max-height: 700px) {
+  .pn { padding: 18px 20px 20px; } #form, #time { padding-top: 14px; }
+  .who { display: none; }
+  h1 { font-size: 24px; line-height: 30px; } .lead { font-size: 15px; line-height: 22px; min-height: 44px; margin-top: 4px; } .want { font-size: 13px; line-height: 19px; min-height: 38px; margin: 6px 0 12px; }
+  .go, .alt { height: 50px; } .body { padding-bottom: 12px; }
+  .sg button { height: 44px; } .gr { gap: 7px; margin-top: 7px; } .fd { height: 54px; padding-top: 5px; } .sx { padding-top: 5px; } .sx button { height: 44px; } .fd svg { top: 15px; } .ta { height: auto; } .ta textarea { height: 42px; line-height: 21px; font-size: 15px; }
+  #form.ro .sx { padding-top: 5px; }
+  .dy { gap: 9px; padding-top: 8px; } .wn { gap: 5px; } .wn button { height: 44px; } .say { font-size: 13px; line-height: 18px; } #time h2 { font-size: 20px; line-height: 26px; }
+  .ok { margin: 6px 0 16px; } .ok b { font-size: 60px; line-height: 58px; } .end { margin-bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 1ms !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <i class="cloud" style="top:112px"></i><i class="cloud" style="top:196px"></i>
+  <div id="stage"><div id="cam"></div></div>
+  <p class="who" id="who">广东工业大学计算机工程研发中心</p>
+  <div id="marks"></div>
+  <div class="nav" id="nav"><button type="button" id="back" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg></button><span></span></div>
+
+  <section class="pn none" id="pre"><div class="txt"></div><button type="button" class="go" id="toForm"><span></span></button></section>
+
+  <section class="pn" id="form">
+    <div class="body">
+      <div class="sg" data-k="dir" role="radiogroup" aria-label="方向"></div>
+      <div class="gr">
+        <label class="fd" data-k="name"><small></small><input id="f-name" maxlength="20" autocomplete="off" placeholder="中文姓名"></label>
+        <div class="fd sx" data-k="sex" role="radiogroup" aria-label="性别"><small></small><button type="button" data-v="0">男</button><button type="button" data-v="1">女</button></div>
+        <label class="fd" data-k="sid"><small></small><input id="f-sid" class="n" inputmode="numeric" maxlength="24" autocomplete="off" placeholder="10 位"></label>
+        <label class="fd" data-k="phone"><small></small><input id="f-phone" class="n" inputmode="numeric" maxlength="24" autocomplete="off" placeholder="11 位"></label>
+        <button type="button" class="fd w" data-k="klass" id="pickClass"><small></small><b></b><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+        <label class="fd ta w" data-k="intro"><small><span></span><i></i></small><textarea id="f-intro" maxlength="300" placeholder="说说你自己，为什么想来 RDC"></textarea></label>
+      </div>
+    </div>
+    <button type="button" class="go" id="send"><span></span></button>
+  </section>
+
+  <section class="pn" id="time">
+    <div class="hd"><p class="say"></p><h2></h2><button type="button" class="my"></button></div>
+    <div class="body"><div class="dy"></div></div>
+    <button type="button" class="go" id="book"><span></span></button>
+  </section>
+
+  <section class="pn" id="card"></section>
+
+  <div class="mask" id="ask"><div class="sure" role="dialog" aria-label="改动还没保存"><h2>改动还没保存</h2><div class="two"><button type="button" class="go"><span>保存</span></button><button type="button" class="alt">不保存</button></div></div></div>
+
+  <div class="mask" id="mask"><div class="cls" role="dialog" aria-label="选择班级">
+    <header><h2>选择班级</h2><button type="button" id="clsX" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <main><div class="aca"></div><div class="maj"></div></main>
+  </div></div>
+</div>
+<script>
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const app = $('#app'), cam = $('#cam'), marks = $('#marks'), nav = $('#nav');
+  const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const wait = (ms) => new Promise((r) => setTimeout(r, STILL || document.hidden ? 0 : ms));
+
+  /* ================= 内容 ================= */
+  const KEYS = ['fe', 'be', 'ui', 'an', 'ai'];
+  const DIR = {
+    fe: ['前端', 'Web 前端开发组', '把网站界面和交互做好，让用户用得舒服。', '对 C 语言有基本理解，前端零基础也可以；有审美或 PS 基础会加分。'],
+    be: ['后台', '后台开发组', '做 Java Web。安卓端和网页端都要靠后台，才算完整的产品。', '有基本的 C 语言基础，想学数据库和服务器，有团队协作精神。'],
+    ui: ['UI', 'UI 设计组', '设计平面、网页和移动应用的界面，让操作舒适、简单、自由。', '有良好的审美或丰富的想象力，对设计充满兴趣。'],
+    an: ['安卓', 'Android 开发组', '用 Java 做主流 App，也欢迎把新点子做成 App 或小游戏。', 'C 语言基础扎实，有 Java 或安卓基础更好；善于自主钻研，有责任感。'],
+    ai: ['AI', 'AI 组', '挖掘数据、分析数据，既重基础原理，也落到项目。', '自由学习，定期交流，鼓励向感兴趣的方向大胆探索。']
+  };
+  const FLOOR = ['面试', '一轮考核', '二轮考核', '录取'];
+  const LABEL = { dir: '方向', name: '姓名', sex: '性别', sid: '学号', phone: '手机号', klass: '学院和班级', intro: '自我介绍' };
+  // 没填的和填错的分开说
+  const NONE = { name: '还没填姓名', sex: '请选性别', sid: '还没填学号', phone: '还没填手机号', klass: '还没选学院和班级', intro: '还没填自我介绍' };
+  const TIP = { name: '姓名要填中文', sid: '学号不对', phone: '手机号不对' };
+  const empty = (k) => k === 'sex' ? S.form.sex === null : !String(S.form[k] || '').trim();
+  const bare = (t) => t.replace(/\s/g, ''); // 名字中间的空格不算错
+  const OK = {
+    dir: (f) => !!f.dir, name: (f) => RDC.rules.name(bare(f.name)), sex: (f) => RDC.rules.sex(f.sex), sid: (f) => /^3[12]\d{8}$/.test(f.sid),
+    phone: (f) => RDC.rules.phone(f.phone), klass: (f) => !!f.klass, intro: (f) => RDC.rules.intro(f.intro)
+  };
+  const ORDER = Object.keys(LABEL);
+  const blank = () => ({ dir: null, name: '', sex: null, sid: '', phone: '', academy: null, klass: '', intro: '' });
+  const SAMPLE = Object.assign(blank(), RDC.sample.user, { dir: 'ui', intro: '平时爱琢磨界面怎么摆才顺手，自学过一些设计软件，想和大家一起做出真的产品。' });
+  const DAYS = RDC.sample.days.map((d) => ({ date: d.date.replace(/ /g, ''), week: d.week, slots: d.slots.map((s) => ({ time: s.time.slice(0, 5), remain: s.remain })) }));
+
+  const S = { view: '', sel: null, form: blank(), user: null, progress: 0, slot: null, pick: null, edit: false, change: false, fresh: false, cal: false, closed: false, busy: false, run: 0 };
+
+  /* ================= 小楼：分层图片 ================= */
+  const K = 100, C = .8660254;
+  const P = (x, y, z) => [(x - y) * C * K, (x + y) * 50 - (z || 0) * K];
+  const H1 = .8, HT = .62, T0 = .28, T1 = 1.9;
+  const SLOT = { back: ['back'], u1: ['u1', 'u1-lit', 'u1-open'], u2: ['u2', 'u2-lit', 'u2-open'], u3: ['u3', 'u3-lit', 'u3-open'], roof: ['roof', 'roof-lit'], front: ['front', 'front-fe', 'front-be', 'front-ui', 'front-an', 'front-ai'] };
+  const slot = {}, img = {}, top = {};
+  let z = 1;
+  Object.keys(SLOT).forEach((k) => {
+    const box = slot[k] = document.createElement('div');
+    box.className = 'ly';
+    SLOT[k].forEach((n, i) => {
+      const e = img[n] = new Image(), b = HOUSE_LAYERS[n];
+      e.alt = ''; e.draggable = false; e.onerror = () => e.removeAttribute('src'); e.decoding = 'async';
+      e.style.cssText = `left:${b[0]}px;top:${b[1]}px;width:${b[2]}px;height:${b[3]}px`;
+      if (!i) { e.classList.add('on'); top[k] = n; }
+      box.appendChild(e);
+    });
+    cam.appendChild(box);
+  });
+  const glow = document.createElement('i');
+  glow.className = 'glow';
+  cam.appendChild(glow);
+  const load = (n) => { if (!img[n].getAttribute('src')) img[n].src = `img/${n}.webp`; return img[n]; };
+  // 新的一张加载好了，在上面淡入，盖满了再撤掉这一层的其他图，中途不会发虚也不会露空
+  const shown = {};
+  function face(k, n) {
+    if (top[k] === n) return;
+    top[k] = n;
+    const cur = load(n), put = () => {
+      if (top[k] !== n) return;
+      shown[k] = n;
+      cur.style.zIndex = ++z;
+      cur.classList.add('on');
+      setTimeout(() => { if (top[k] === n) SLOT[k].forEach((m) => { if (m !== n) img[m].classList.remove('on'); }); }, 340);
+    };
+    const miss = () => { if (cur.naturalWidth) put(); else if (top[k] === n) top[k] = shown[k] || SLOT[k][0]; }; // 没加载成：留着原来那张，下次再试
+    if (cur.complete && cur.naturalWidth) put(); else cur.decode().then(put, miss);
+  }
+  // room 亮灯的房间；floor 亮灯的楼层 1–4；open 掀开这层以上；all 整栋亮
+  function light({ room = null, floor = 0, open = false, all = false }) {
+    face('front', room ? 'front-' + room : 'front');
+    [1, 2, 3].forEach((i) => {
+      const on = all || floor === i;
+      face('u' + i, 'u' + i + (on ? (open ? '-open' : '-lit') : ''));
+      slot['u' + i].classList.toggle('up', open && i > floor);
+      slot['u' + i].classList.toggle('live', on);
+    });
+    face('roof', all || floor === 4 ? 'roof-lit' : 'roof');
+    slot.roof.classList.toggle('up', open);
+    slot.roof.classList.toggle('live', all || floor === 4);
+    slot.front.classList.toggle('live', !!room || all);
+    slot.back.classList.toggle('live', all);
+    cam.classList.toggle('dim', !!(room || floor || all));
+    glow.classList.toggle('on', !!floor && !open || all);
+    if (floor || all) { const [x, y] = P(T1, T1, H1 + .36 + ((all ? 2 : floor) - 1) * HT); glow.style.left = x + 'px'; glow.style.top = y + 'px'; }
+  }
+
+  /* 门牌和楼层名：跟着镜头走，字不跟着缩放 */
+  const DOOR = { fe: [.42, 3.12], be: [1.6, 3.12], ui: [3.12, 3.12], an: [3.12, 1.6], ai: [3.12, .42] };
+  const CK = '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>', GT = '<svg viewBox="0 0 24 24"><path d="M9.500 6.500L15 12l-5.500 5.500"/></svg>';
+  const pin = {}, lab = [];
+  KEYS.forEach((k) => {
+    const b = pin[k] = document.createElement('button');
+    b.type = 'button'; b.className = 'pin door'; b.innerHTML = `<span>${DIR[k][0]}</span>`; b.pos = P(...DOOR[k], -.04);
+    b.onclick = () => choose(k);
+    marks.appendChild(b);
+  });
+  const mine = document.createElement('button');
+  mine.type = 'button'; mine.className = 'pin'; mine.pos = P(3.12, 3.12, -.04);
+  mine.onclick = () => openForm(true);
+  marks.appendChild(mine);
+  FLOOR.forEach((n, i) => {
+    const e = document.createElement('div');
+    e.className = 'lab'; e.pos = P(T1 + .04, T0 - .02, H1 + .36 + i * HT);
+    marks.appendChild(e); lab.push(e);
+  });
+  function signs({ doors = false, form = false, floors = false, cur = 0, off = false, passed = 0 }) {
+    KEYS.forEach((k) => { pin[k].classList.toggle('show', doors); pin[k].classList.toggle('on', S.sel === k); pin[k].tabIndex = doors ? 0 : -1; });
+    mine.classList.toggle('show', form); mine.tabIndex = form ? 0 : -1;
+    if (form) {
+      mine.pos = P(...DOOR[S.user.dir], -.04);
+      mine.innerHTML = `<span>${DIR[S.user.dir][0]} 报名表${GT}</span>`;
+      mine.half = mine.firstChild.offsetWidth / 2; paintCam();
+    }
+    lab.forEach((e, i) => {
+      const c = cur === i + 1, was = e.classList.contains('cur');
+      e.className = 'lab' + (floors ? ' show' : '') + (i < passed ? ' pass' : '') + (c ? ' cur' : '') + (c && off ? ' off' : '');
+      const html = `<span>${i < passed ? CK : ''}${FLOOR[i]}</span>`;
+      if (e.last !== html || c !== was) { e.innerHTML = html; e.last = html; }
+    });
+  }
+
+  /* 镜头 */
+  const now = { x: 0, y: 300, s: .6 };
+  let raf = 0, goal = null;
+  function paintCam() {
+    cam.style.transform = `translate3d(${now.x}px,${now.y}px,0) scale(${now.s})`;
+    const W = app.clientWidth;
+    marks.classList.toggle('crowd', !!goal && goal.y + lab[3].pos[1] * goal.s < 92);
+    for (const e of marks.children) {
+      const x = now.x + e.pos[0] * now.s;
+      e.style.transform = `translate(${x}px,${now.y + e.pos[1] * now.s}px)`;
+      if (e.half) e.style.setProperty('--dx', Math.max(0, e.half + 10 - x) - Math.max(0, x + e.half + 10 - W) + 'px');
+    }
+  }
+  function moveCam(to, ms) {
+    goal = to;
+    cancelAnimationFrame(raf);
+    if (!ms || STILL || document.hidden) { Object.assign(now, to); paintCam(); return; }
+    const a = Object.assign({}, now), t0 = performance.now();
+    (function step(t) {
+      const p = Math.min(1, Math.max(0, (t - t0) / ms)), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      now.s = a.s * Math.pow(to.s / a.s, e); now.x = a.x + (to.x - a.x) * e; now.y = a.y + (to.y - a.y) * e;
+      paintCam();
+      if (p < 1) raf = requestAnimationFrame(step);
+    })(t0);
+  }
+  // 按面板实际高度算镜头：home 整栋楼加门牌，small 缩小让位，open 推近到某一层
+  function frame(kind, panel, floor) {
+    const W = app.clientWidth, H = app.clientHeight, bottom = H - panel.offsetHeight, x = W / 2, low = H <= 700;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    if (kind === 'open') {
+      const t = low ? 46 : 90, h = bottom - t, s = clamp(Math.min(W / 383, h / 226), .68, 1.25);
+      return { x, s, y: t + Math.max(0, (h - 222 * s) / 2) + (121 + 62 * (floor - 1)) * s };
+    }
+    const side = (s) => low ? x + Math.max(0, kind === 'home' ? Math.min(12, x - 8 - 281 * s, x - 98 - 146 * s) : Math.min(44, x - 8 - 281 * s)) : x;
+    const pins = kind === 'home' ? 48 : 8, h = bottom - (low ? 46 : S.view === 'pre' ? 106 : 88) - pins;
+    const top4 = kind === 'home' && lab[3].classList.contains('cur');
+    const s = Math.min(clamp(Math.min((W - 16) / 562, h / 625), kind === 'home' ? .46 : .24, .86), top4 ? (bottom - pins - 102) / 532 : 9);
+    const y = bottom - pins - 340 * s - Math.max(0, (h - 625 * s) / 2);
+    return { x: side(s), s, y: top4 ? Math.max(y, 102 + 192 * s) : y };
+  }
+
+  /* ================= 面板 ================= */
+  const PN = { pre: $('#pre'), form: $('#form'), time: $('#time'), card: $('#card') };
+  function title(t, sub) { $('span', nav).textContent = t; nav.classList.toggle('sub', !!sub); $('#who').classList.toggle('hide', S.view !== 'pre'); }
+  // 旧面板先收，镜头开始走，新面板再升起来
+  function panel(name, cam, ms) {
+    Object.keys(PN).forEach((k) => { if (k !== name) PN[k].classList.remove('on'); PN[k].classList.remove('ready'); });
+    closeClass(); $('#ask').classList.remove('on');
+    const p = PN[name];
+    moveCam(frame(cam[0], p, cam[1]), ms);
+    app.classList.toggle('tight', goal.s < .58);
+    const id = ++S.run;
+    wait(ms ? Math.min(300, ms * .35) : 0).then(() => { if (id === S.run) rise(p, id, ms); });
+  }
+  // 同一块面板要换内容时，先留一份旧的收下去
+  function leave(p) {
+    if (!p.classList.contains('on')) return;
+    const old = p.cloneNode(true);
+    old.classList.add('old'); old.classList.remove('ready');
+    p.after(old);
+    p.style.transition = 'none'; p.classList.remove('on', 'ready'); void p.offsetWidth; p.style.transition = '';
+    old.classList.remove('on');
+    setTimeout(() => old.remove(), 420);
+  }
+  function rise(p, id, ms) {
+    p.classList.add('on');
+    wait(ms ? 560 : 0).then(() => { if (id === S.run) p.classList.add('ready'); });
+  }
+  const instant = (fn) => { app.classList.add('now'); fn(); void app.offsetWidth; requestAnimationFrame(() => app.classList.remove('now')); setTimeout(() => app.classList.remove('now'), 60); };
+
+  /* 看方向 */
+  function paintPre(anim) {
+    const t = $('.txt', PN.pre), d = S.sel && DIR[S.sel];
+    PN.pre.classList.toggle('none', !d);
+    t.innerHTML = d ? `<h1>${d[1]}</h1><p class="lead">${d[2]}</p><p class="want">${d[3]}</p>` : `<h1>${S.closed ? '现在不能报名' : '选一个方向'}</h1><p class="lead">点一间房，看看里面的人做什么。</p>`;
+    $('#toForm').classList.toggle('wait', S.closed); $('#toForm').disabled = S.closed;
+    $('#toForm span').textContent = S.closed ? '现在不能报名' : d ? '报名' + (/^[A-Z]/.test(d[0]) ? ' ' : '') + d[0] : '';
+    if (anim) { t.classList.remove('txt'); void t.offsetWidth; t.classList.add('txt'); }
+  }
+  function choose(k) {
+    if (S.view !== 'pre' || S.busy) return;
+    S.sel = k; S.form.dir = k;
+    const was = PN.pre.offsetHeight;
+    paintPre(true);
+    const grow = PN.pre.offsetHeight - was;
+    if (grow && !STILL) PN.pre.animate([{ transform: `translateY(${grow}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.6, 0, .3, 1)' });
+    light({ room: k });
+    signs({ doors: true, floors: true });
+    const p = pin[k]; p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
+    const g = frame('home', PN.pre), [x] = P(...DOOR[k]);
+    moveCam({ x: g.x - x * .035, y: g.y, s: g.s }, 520);
+    app.classList.toggle('tight', g.s < .58);
+  }
+  function showPre(ms) {
+    S.view = 'pre'; S.edit = S.change = false; S.form.dir = S.sel; if (ms) leave(PN.pre);
+    paintPre(false); title('RDC 招新');
+    light({ room: S.sel }); signs({ doors: true, floors: true });
+    panel('pre', ['home'], ms); tell(S.closed ? 'closed' : 'pre');
+  }
+
+  /* 报名表 */
+  const F = (k) => $(`[data-k="${k}"]`, PN.form);
+  const small = (k) => k === 'intro' ? $('small span', F(k)) : $('small', F(k));
+  function paintForm() {
+    const f = S.form;
+    F('dir').innerHTML = KEYS.map((k) => `<button type="button" role="radio" aria-checked="${f.dir === k}" class="${f.dir === k ? 'on' : ''}" data-v="${k}">${DIR[k][0]}</button>`).join('');
+    ORDER.slice(1).forEach((k) => { F(k).classList.remove('err'); small(k).textContent = LABEL[k]; });
+    F('dir').classList.remove('err');
+    [['name', f.name], ['sid', f.sid], ['phone', f.phone], ['intro', f.intro]].forEach(([k, v]) => { const e = $('#f-' + k); if (e.value !== v) e.value = v; });
+    paintSex(); paintClass(); count();
+    const ro = S.edit && [3, 6, 9, 10].includes(S.progress);
+    PN.form.classList.toggle('ro', ro);
+    $$('input, textarea', PN.form).forEach((e) => { e.readOnly = ro; });
+    fit();
+  }
+  function paintSex() { $$('button', F('sex')).forEach((b) => { const on = Number(b.dataset.v) === S.form.sex && S.form.sex !== null; b.classList.toggle('on', on); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', on); }); }
+  function paintClass() { const f = S.form; F('klass').classList.toggle('empty', !f.klass); $('b', F('klass')).textContent = f.klass || '选择班级'; if (f.klass) small('klass').textContent = RDC.academies[f.academy]; }
+  const same = () => S.user && ORDER.concat('academy').every((k) => S.form[k] === S.user[k]);
+  // 不能改时自我介绍全文展开
+  function fit() { const t = $('#f-intro'); t.style.height = ''; if (PN.form.classList.contains('ro')) t.style.height = t.scrollHeight + 'px'; }
+  function count() {
+    const bad = ORDER.filter((k) => !OK[k](S.form)), left = bad.length, none = bad.filter(empty).length, b = $('#send');
+    fit(); $('.ta i', PN.form).textContent = S.form.intro.length + '/300';
+    $('span', b).textContent = left ? none ? `还差 ${none} 项` : `有 ${left} 项要改` : S.edit ? (same() ? '没有改动' : '保存') : '交表，去选面试时间';
+    b.classList.toggle('wait', !!left || (S.edit && same()));
+  }
+  function clear(k) { if (F(k).classList.contains('err')) { F(k).classList.remove('err'); if (k === 'klass') paintClass(); else if (k !== 'dir') small(k).textContent = LABEL[k]; } count(); }
+  function wrong(k) { const e = F(k); e.classList.remove('err'); void e.offsetWidth; e.classList.add('err'); if (k !== 'dir') small(k).textContent = empty(k) ? NONE[k] : TIP[k] || NONE[k]; }
+  function openForm(edit, ms) {
+    if (S.busy) return;
+    S.back = S.view; S.view = 'form'; S.edit = !!edit;
+    if (edit) S.form = Object.assign({}, S.user);
+    paintForm(); title(edit ? '我的报名表' : '报名', true);
+    $('.body', PN.form).scrollTop = 0;
+    light({ room: S.form.dir }); signs({});
+    panel('form', ['small'], ms === undefined ? 640 : ms); tell('apply');
+  }
+  F('dir').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.form.dir = b.dataset.v; if (!S.edit) S.sel = b.dataset.v;
+    $$('button', F('dir')).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); });
+    light({ room: S.form.dir }); clear('dir');
+  });
+  F('sex').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; S.form.sex = Number(b.dataset.v); paintSex(); clear('sex'); });
+  PN.form.addEventListener('input', (e) => {
+    const k = e.target.id.slice(2), f = S.form; let v = e.target.value;
+    if (k === 'sid' || k === 'phone') {
+      const max = k === 'phone' ? 11 : 10, num = (t) => t.normalize('NFKC').replace(/\D/g, ''), at = num(v.slice(0, e.target.selectionStart)).length;
+      let d = num(v);
+      const over = f[k].length === max && d.length === max + 1;
+      if (k === 'phone') d = d.replace(/^(00)?86(?=1\d{10}$)/, '');
+      d = over ? f[k] : d.slice(0, max);
+      if (d !== v) { e.target.value = v = d; const c = Math.min(over ? at - 1 : at, d.length); e.target.setSelectionRange(c, c); }
+      if (over) return;
+    }
+    if (k === 'name' && !e.isComposing && /[.．・‧•]/.test(v)) e.target.value = v = v.replace(/[.．・‧•]/g, '·');
+    f[k] = v; clear(k);
+    // 填满自动去下一项
+    if (k === 'sid' && v.length === 10 && !f.phone) $('#f-phone').focus({ preventScroll: true });
+    if (k === 'phone' && v.length === 11) { if (!OK.phone(f)) wrong('phone'); else if (!f.klass) { e.target.blur(); openClass(); } }
+  });
+  PN.form.addEventListener('focusout', (e) => { const k = e.target.id && e.target.id.slice(2); if (k === 'name' && !PN.form.classList.contains('ro')) e.target.value = S.form.name = bare(S.form.name); if (k && S.form[k] && !OK[k](S.form)) wrong(k); });
+  $('#toForm').onclick = () => { if (S.view === 'pre') openForm(false); };
+  $('#send').onclick = async () => {
+    if (S.busy || S.view !== 'form') return;
+    const bad = ORDER.filter((k) => !OK[k](S.form));
+    if (bad.length) {
+      bad.forEach(wrong);
+      const e = F(bad[0]), l = $('.body', PN.form); l.scrollTo({ top: e.offsetTop - l.offsetTop - 12, behavior: 'smooth' });
+      if (['name', 'sid', 'phone', 'intro'].includes(bad[0])) $('#f-' + bad[0]).focus({ preventScroll: true });
+      return;
+    }
+    if (S.edit && same()) return;
+    const edit = S.edit, u = Object.assign({}, S.form, { name: bare(S.form.name), intro: S.form.intro.trim() });
+    await busy($('#send'), async () => {
+      S.user = u;
+      if (edit) { S.edit = false; home(700); RDCUI.toast('已保存'); return; }
+      S.progress = 1; S.slot = null; S.fresh = true; S.cal = false;
+      showPost(1000);
+    });
+  };
+  async function busy(b, done) {
+    S.busy = true; b.classList.add('busy'); app.classList.add('locked');
+    if (document.activeElement) document.activeElement.blur();
+    const id = S.run;
+    await wait(650);
+    S.busy = false; b.classList.remove('busy'); app.classList.remove('locked');
+    if (id === S.run) done();
+  }
+
+  /* 学院班级：左边学院，右边按专业分组的班号，点班级就选好 */
+  let aca = 0;
+  function openClass() {
+    if (S.busy || S.view !== 'form') return;
+    aca = S.form.academy === null ? 0 : S.form.academy;
+    if (document.activeElement) document.activeElement.blur();
+    paintAca(); $('#mask').classList.add('on');
+    const l = $('.aca'), on = $('.aca .on'); l.scrollTop = on.offsetTop - l.offsetTop - l.clientHeight / 2 + 24;
+  }
+  const closeClass = () => $('#mask').classList.remove('on');
+  function paintAca() {
+    $('.aca').innerHTML = RDC.academies.map((n, i) => `<button type="button" data-i="${i}" class="${i === aca ? 'on' : ''}">${n}</button>`).join('');
+    const g = new Map();
+    RDC.classes[aca].forEach((n) => { const m = n.match(/^(.*?)(\d+)班$/), k = m ? m[1] : ''; if (!g.has(k)) g.set(k, []); g.get(k).push([n, m ? m[2] + '班' : n]); });
+    $('.maj').innerHTML = [...g].map(([k, l]) => `${k ? `<h4>${k}</h4>` : '<h4>单独成班</h4>'}<div>${l.map(([n, t]) => `<button type="button" data-n="${n}" class="${aca === S.form.academy && n === S.form.klass ? 'on' : ''}">${t}</button>`).join('')}</div>`).join('');
+    $('.maj').scrollTop = 0;
+  }
+  $('.aca').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; aca = Number(b.dataset.i); const y = $('.aca').scrollTop; paintAca(); $('.aca').scrollTop = y; };
+  $('.maj').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.form.academy = aca; S.form.klass = b.dataset.n;
+    $$('.maj button').forEach((x) => x.classList.toggle('on', x === b));
+    paintClass(); clear('klass');
+    setTimeout(closeClass, 140);
+  };
+  $('#pickClass').onclick = openClass;
+  $('#clsX').onclick = closeClass;
+  $('#mask').onclick = (e) => { if (e.target.id === 'mask') closeClass(); };
+
+  /* 选时间 */
+  const text = (s) => `${s.date} ${s.week}`;
+  const eq = (a, b) => !!a && !!b && a.date === b.date && a.time === b.time;
+  const myForm = () => `${DIR[S.user.dir][0]} 报名表${GT}`;
+  const HD = (t) => `<div class="hd"><h2>${t}</h2><button type="button" class="my" data-a="form">${myForm()}</button></div>`;
+  function paintTime() {
+    const st = RDC.stageOf(S.progress), name = FLOOR[st.step - 1];
+    $('.say', PN.time).textContent = S.change ? '' : st.step === 1 ? (S.fresh ? '报名表交好了' : '') : FLOOR[st.step - 2] + '通过了';
+    $('.say', PN.time).hidden = !$('.say', PN.time).textContent;
+    $('.my', PN.time).innerHTML = myForm(); $('.my', PN.time).hidden = S.change;
+    $('h2', PN.time).textContent = S.change ? `${name}改到什么时候` : `选个${name}时间`;
+    $('.dy').innerHTML = DAYS.map((d, i) => `<div><h3><b>${d.week}</b>${d.date}</h3><div class="wn">${d.slots.map((s, j) => {
+      const me = S.change && eq(S.slot, { date: d.date, time: s.time });
+      return `<button type="button" data-d="${i}" data-s="${j}" ${s.remain && !me ? '' : 'disabled'} class="${me ? 'mine' : !s.remain ? 'no' : (s.remain < 3 ? 'few' : '') + (eq(S.pick, { date: d.date, time: s.time }) ? ' on' : '')}"><b>${s.time}</b>${me ? '我的' : s.remain ? `剩 ${s.remain} 位` : '约满'}</button>`;
+    }).join('')}</div></div>`).join('');
+    paintBook();
+  }
+  function paintBook() {
+    const b = $('#book');
+    b.classList.toggle('wait', !S.pick);
+    b.innerHTML = S.pick ? `<span>${S.change ? '改到' : '约'} ${text(S.pick)}<em>${S.pick.time}</em></span>` : '<span>点一个时间</span>';
+  }
+  $('.dy').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b || b.disabled || S.busy) return;
+    const d = DAYS[b.dataset.d], s = d.slots[b.dataset.s];
+    S.pick = { date: d.date, week: d.week, time: s.time };
+    $$('.wn button').forEach((x) => x.classList.toggle('on', x === b));
+    paintBook();
+  };
+  $('.my', PN.time).onclick = () => { if (!S.busy) openForm(true); };
+  $('#book').onclick = () => {
+    if (!S.pick || S.busy || S.view !== 'time') return;
+    busy($('#book'), () => {
+      const s = DAYS.find((d) => d.date === S.pick.date).slots.find((x) => x.time === S.pick.time);
+      if (s.remain === 1) { // 样稿里，只剩 1 位的时间总会被别人抢先，用来看这种情况
+        s.remain = 0; S.pick = null; paintTime(); RDCUI.toast('这个时间刚被约满，换一个'); return;
+      }
+      const changed = S.change;
+      S.slot = S.pick; S.pick = null; S.change = S.fresh = false; S.cal = false;
+      if (!changed) S.progress += 1;
+      showPost(changed ? 800 : 1000);
+    });
+  };
+
+  /* 约好了、没通过、录取 */
+  function paintCard() {
+    const st = RDC.stageOf(S.progress), name = FLOOR[st.step - 1], c = PN.card;
+    if (S.note === 'full') {
+      c.innerHTML = `${HD(name + '时间都约满了')}<p class="end">有新的时间会显示在这里。</p><div class="two wait2"><button type="button" class="go" data-a="again"><span>再看一次</span></button><button type="button" class="alt" data-a="contact">联系我们</button></div>`;
+    } else if (S.note === 'fail') {
+      c.innerHTML = `${HD('时间没加载出来')}<p class="end">检查一下网络。</p><button type="button" class="go" data-a="again"><span>再试一次</span></button>`;
+    } else if (S.note === 'wait') {
+      c.innerHTML = `<h2>${name}结束了</h2><p class="end">结果出来会显示在这里。</p>`;
+    } else if (st.state === 'reserved') {
+      c.innerHTML = `<h2>${name}约好了</h2><div class="ok"><b>${S.slot.time}</b><p>${S.slot.date}<span>${S.slot.week}</span></p></div>
+        <div class="two"><button type="button" class="${S.cal ? 'alt' : 'go'}" data-a="cal">${S.cal ? '已加到手机日历' : '加到手机日历'}</button><button type="button" class="alt" data-a="change">改时间</button></div>`;
+    } else if (st.state === 'failed') {
+      c.innerHTML = `<h2>${name}没有通过</h2><p class="end">${RDC.details[S.progress]}</p><button type="button" class="alt" data-a="contact">联系我们</button>`;
+    } else {
+      c.innerHTML = `<h1>欢迎加入 RDC</h1><p class="end">你已通过全部考核，加入${/^[A-Z]/.test(DIR[S.user.dir][1]) ? ' ' : ''}${DIR[S.user.dir][1]}。</p><button type="button" class="go" data-a="contact"><span>联系我们</span></button>`;
+    }
+  }
+  PN.card.onclick = (e) => {
+    const a = e.target.closest('[data-a]'); if (!a || S.busy) return;
+    if (a.dataset.a === 'cal') { S.cal = true; a.className = 'alt'; a.textContent = '已加到手机日历'; }
+    else if (a.dataset.a === 'form') openForm(true);
+    else if (a.dataset.a === 'again') { const b = a; busy(b, () => showTime(500)); }
+    else if (a.dataset.a === 'contact') RDCUI.toast('这里会打开微信客服');
+    else { S.change = true; S.pick = null; showTime(760); }
+  };
+  // 面板里没有时间可选的几种情况：约满、没加载出来、等结果
+  // 看完或改完报名表，回到原来那一页
+  const home = (ms) => S.note ? showNote(S.note, ms) : showPost(ms, S.view === 'form');
+  function showNote(kind, ms) {
+    if (!S.user) S.user = Object.assign({}, SAMPLE);
+    const want = kind === 'wait' ? 'reserved' : 'reserve';
+    if (RDC.stageOf(S.progress).state !== want) S.progress = kind === 'wait' ? 2 : 1;
+    const st = RDC.stageOf(S.progress);
+    S.sel = S.user.dir; S.edit = S.change = S.closed = false; S.view = 'card'; S.note = kind; S.pick = null; if (ms) leave(PN.card);
+    paintCard(); title('RDC 招新');
+    if (kind === 'wait') { light({ floor: st.step }); signs({ form: true, floors: true, cur: st.step, passed: st.step - 1 }); }
+    else { light({ floor: st.step, open: true }); signs({}); }
+    panel('card', kind === 'wait' ? ['home'] : ['open', st.step], ms); tell(kind);
+  }
+  function showTime(ms, keep) {
+    const st = RDC.stageOf(S.progress);
+    S.view = 'time'; S.note = ''; if (!keep) S.pick = null;
+    if (ms) leave(PN.time);
+    paintTime(); title(S.change ? '改时间' : 'RDC 招新', S.change);
+    $('.body', PN.time).scrollTop = 0;
+    light({ floor: st.step, open: true }); signs({});
+    panel('time', ['open', st.step], ms); tell('post');
+  }
+  function showPost(ms, keep) {
+    const st = RDC.stageOf(S.progress), id = S.run + 1;
+    if (!S.user) S.user = Object.assign({}, SAMPLE);
+    S.sel = S.user.dir; S.edit = S.change = S.closed = false; S.note = '';
+    if (st.state === 'reserve') { showTime(ms, keep); return; }
+    if (st.state === 'reserved' && !S.slot) { const d = DAYS[0]; S.slot = { date: d.date, week: d.week, time: d.slots[2].time }; }
+    S.view = 'card'; if (ms) leave(PN.card);
+    paintCard(); title('RDC 招新');
+    const done = st.state === 'done', failed = st.state === 'failed';
+    signs({ form: true, floors: true, cur: done ? 4 : st.step, off: failed, passed: done ? 3 : st.step - 1 });
+    panel('card', ['home'], ms); tell('post');
+    if (!done) { light({ floor: failed ? 0 : st.step }); return; }
+    // 录取：灯从面试那层一层层亮到楼顶
+    if (!ms) { light({ all: true }); return; }
+    (async () => {
+      for (let i = 1; i <= 4; i++) { await wait(i === 1 ? 500 : 260); if (S.run !== id) return; light({ floor: i }); }
+      await wait(320); if (S.run === id) light({ all: true });
+    })();
+  }
+
+  $('#back').onclick = () => {
+    if (S.busy) return;
+    if (S.view === 'form' && !S.edit) showPre(640);
+    else if (S.view === 'form' && !PN.form.classList.contains('ro') && !same()) { if (document.activeElement) document.activeElement.blur(); $('#ask').classList.add('on'); }
+    else home(700);
+  };
+  $('#ask').onclick = (e) => {
+    if (e.target.id !== 'ask' && !e.target.closest('button')) return;
+    $('#ask').classList.remove('on');
+    if (e.target.closest('.go')) $('#send').click(); else if (e.target.closest('.alt')) { S.form = Object.assign({}, S.user); home(700); }
+  };
+  // 点房间：按看得见的墙和地面判断点在哪间，前面的房间优先
+  const Q = (a) => a.map((p) => P(...p));
+  const ROOM = {
+    ui: [Q([[2, 2, .1], [3, 2, .1], [3, 3, 0], [2, 3, 0]]), Q([[2.05, 2.05, .58], [2.74, 2.05, .58], [2.74, 2.085, .08], [2.05, 2.085, .08]])],
+    be: [Q([[1, 2, H1], [2, 2, H1], [2, 2, 0], [2, 3, 0], [1, 3, 0], [1, 2, 0]]), Q([[1.06, 2.05, .7], [1.62, 2.05, .7], [1.62, 2.35, .7], [1.62, 2.35, 0], [1.06, 2.35, 0], [1.06, 2.35, .7]])],
+    an: [Q([[2, 2, H1], [2, 1, H1], [2, 1, 0], [3, 1, 0], [3, 2, 0], [2, 2, 0]])],
+    fe: [Q([[0, 3, H1], [0, 2, H1], [1, 2, H1], [1, 2, 0], [1, 3, 0], [0, 3, 0]])],
+    ai: [Q([[2, 1, H1], [2, 0, H1], [3, 0, H1], [3, 0, 0], [3, 1, 0], [2, 1, 0]])]
+  };
+  const inside = (p, q) => { let r = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > p[1]) !== (q[j][1] > p[1]) && p[0] < (q[j][0] - q[i][0]) * (p[1] - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) r = !r; return r; };
+  const roomAt = (e) => { const b = app.getBoundingClientRect(), p = [(e.clientX - b.left - now.x) / now.s, (e.clientY - b.top - now.y) / now.s]; return Object.keys(ROOM).find((k) => ROOM[k].some((q) => inside(p, q))); };
+  $('#stage').addEventListener('click', (e) => { if (S.view !== 'pre') return; const k = roomAt(e); if (k) choose(k); });
+  $('#stage').addEventListener('mousemove', (e) => { $('#stage').style.cursor = S.view === 'pre' && roomAt(e) ? 'pointer' : ''; });
+
+  /* ================= 外框 ================= */
+  const NOTES = ['full', 'fail', 'wait'];
+  const notify = RDCUI.connect((v) => {
+    closeClass(); S.busy = false; $$('.busy').forEach((b) => b.classList.remove('busy'));
+    if (v === 'pre' || v === 'closed') { S.closed = v === 'closed'; showPre(640); }
+    else if (NOTES.includes(v)) showNote(v, 700);
+    else if (v === 'apply') { S.view = 'pre'; S.closed = false; openForm(false, 640); }
+    else if (v === 'post') { if (!S.progress) S.progress = 1; showPost(700); }
+  }, (p) => { S.progress = Number(p) || 1; S.fresh = false; S.pick = null; if (S.view === 'time' || S.view === 'card' || S.edit) showPost(700); });
+  function tell(v) { notify(v); if (parent !== window && S.progress) parent.postMessage({ rdcProgress: S.progress }, '*'); }
+  function again() {
+    const st = RDC.stageOf(S.progress), p = { pre: ['pre', 'home'], form: ['form', 'small'], time: ['time', 'open'], card: ['card', S.note === 'full' || S.note === 'fail' ? 'open' : 'home'] }[S.view];
+    if (p) { const g = frame(p[1], PN[p[0]], st.step); app.classList.toggle('tight', g.s < .58); moveCam(g, 0); }
+  }
+  let size = [app.clientWidth, app.clientHeight];
+  addEventListener('resize', () => { const n = [app.clientWidth, app.clientHeight]; if (n[0] === size[0] && n[1] < size[1] && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return; size = n; again(); });
+
+  // 开场：楼一层层落下来盖好，面板再升起
+  const q = Number(new URLSearchParams(location.search).get('progress')), h = location.hash.slice(1);
+  if (q) S.progress = q;
+  instant(() => {
+    S.closed = h === 'closed';
+    if (NOTES.includes(h)) showNote(h, 0);
+    else if (h === 'apply') { S.view = 'pre'; openForm(false, 0); }
+    else if (q || h === 'post') { if (!S.progress) S.progress = 1; showPost(0); }
+    else showPre(0);
+  });
+  const queue = async () => { for (const n of Object.keys(img).sort((a, b) => b.startsWith('front') - a.startsWith('front'))) { load(n); await img[n].decode().catch(() => {}); } };
+  const ready = Promise.race([Promise.all(Object.values(top).map((n) => load(n).decode().catch(() => {}))), new Promise((r) => setTimeout(r, 8000))]);
+  app.classList.add('empty');
+  ready.then(() => { app.classList.remove('empty'); queue(); });
+  if (S.view === 'pre' && !STILL && !document.hidden) {
+    PN.pre.classList.remove('on', 'ready'); S.run++;
+    const id = S.run, up = ['u1', 'u2', 'u3', 'roof'];
+    up.forEach((k) => slot[k].classList.add('up'));
+    signs({});
+    wait(200).then(() => { if (S.run === id) rise(PN.pre, id, 560); });
+    ready.then(async () => {
+      await wait(320);
+      for (const k of up) { if (S.run !== id) return; slot[k].classList.remove('up'); await wait(110); }
+      await wait(260);
+      if (S.run !== id) return;
+      signs({ doors: true, floors: true });
+    });
+  }
+})();
+</script>
+</body>
+</html>
