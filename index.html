@@ -24,10 +24,15 @@ figcaption { color: #9AA0B4; }
 .phone iframe { width: 100%; height: 100%; border: 0; display: block; }
 .chrome { position: absolute; inset: 0; pointer-events: none; color: #fff; }
 .phone.light .chrome { color: #000; }
+.chrome > *, .phone .capsule { transition: color 500ms ease, background-color 500ms ease, border-color 500ms ease; }
+.phone.dark .chrome { color: #FFF6E2; }
+.phone.light:not(.dark-bar) .bar { color: #0B1512; }
+.phone.dark-bar .bar { color: #FFF6E2; }
 .chrome .time { position: absolute; left: 34px; top: 15px; font: 600 15px -apple-system, sans-serif; }
 .chrome .sys { position: absolute; right: 26px; top: 17px; width: 66px; height: 12px; fill: currentColor; }
 .chrome .capsule { position: absolute; right: 7px; top: 48px; width: 87px; height: 32px; border-radius: 16px; border: .5px solid rgba(255, 255, 255, .28); background: rgba(0, 0, 0, .18); display: flex; align-items: center; justify-content: space-evenly; }
 .phone.light .capsule { border-color: rgba(0, 0, 0, .12); background: rgba(255, 255, 255, .6); }
+.phone.dark .capsule { color: #fff; border-color: rgba(255, 255, 255, .26); background: rgba(16, 34, 40, .28); }
 .capsule::before { content: ""; position: absolute; left: 50%; top: 7px; bottom: 7px; border-left: .5px solid currentColor; opacity: .3; }
 .capsule svg { width: 20px; height: 20px; fill: currentColor; }
 .chrome .bar { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: currentColor; opacity: .9; }
@@ -107,6 +112,7 @@ figcaption { color: #9AA0B4; }
   let shown = [];
   let cur = 'pre';
   const state = VERSIONS.map(() => 'pre');
+  const stand = VERSIONS.map(() => ''); // 每一版停在哪个进度；收起来的那一版不跟着换，重新放出来时补上
 
   const post = (i, msg) => { if (frames[i].src) frames[i].contentWindow.postMessage(msg, '*'); };
   const has = (i, v) => (VERSIONS[i].views || BASIC).includes(v);
@@ -115,8 +121,9 @@ figcaption { color: #9AA0B4; }
     const v = cur;
     if (!has(i, v)) return;
     post(i, { rdcSetView: v });
-    if (AFTER.includes(v)) post(i, { rdcSetProgress: Number(prog.value) });
+    if (AFTER.includes(v)) step(i);
   }
+  function step(i) { stand[i] = prog.value; post(i, { rdcSetProgress: Number(prog.value) }); }
   function layout() {
     const n = recent.length;
     const availH = stage.clientHeight - 14 - 28;
@@ -130,8 +137,8 @@ figcaption { color: #9AA0B4; }
       if (on && !frames[i].src) {
         const v = has(i, cur) ? cur : 'pre';
         frames[i].src = `${VERSIONS[i].key}/index.html${AFTER.includes(v) ? '?progress=' + prog.value : ''}${v === 'pre' ? '' : '#' + v}`;
-        state[i] = v;
-      } else if (on && fig.hidden && state[i] !== cur) sync(i);
+        state[i] = v; if (AFTER.includes(v)) stand[i] = prog.value;
+      } else if (on && fig.hidden && (state[i] !== cur || AFTER.includes(cur) && stand[i] !== prog.value)) sync(i);
       fig.hidden = !on;
       const slot = fig.querySelector('.slot');
       slot.style.width = 375 * scale + 'px';
@@ -162,11 +169,13 @@ figcaption { color: #9AA0B4; }
     shown.forEach(sync);
     mark();
   });
-  prog.addEventListener('change', () => shown.forEach((i) => post(i, { rdcSetProgress: Number(prog.value) })));
+  prog.addEventListener('change', () => shown.forEach(step));
   window.addEventListener('message', (e) => {
     const i = frames.findIndex((f) => f.contentWindow === e.source);
     if (i < 0 || !e.data) return;
-    if (e.data.rdcProgress) prog.value = e.data.rdcProgress;
+    // 天色变暗的版本会说现在该用浅字还是深字
+    if (e.data.rdcTone) { const c = figs[i].querySelector('.phone').classList; c.toggle('dark', e.data.rdcTone.top === 'light'); c.toggle('dark-bar', e.data.rdcTone.bottom === 'light'); }
+    if (e.data.rdcProgress) { stand[i] = String(e.data.rdcProgress); if (shown.includes(i)) prog.value = stand[i]; }
     if (!e.data.rdcView) return;
     state[i] = e.data.rdcView;
     // 在手机里自己点到了别的画面：顶部按钮跟着最近点过的那一版走
